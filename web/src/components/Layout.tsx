@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, GatewayRecheckError, session, type Project, type User } from "../lib/api";
@@ -17,7 +17,6 @@ import {
   IconInbox,
   IconLogout,
   IconMark,
-  IconMenu,
   IconPlus,
   IconSearch,
   IconTag,
@@ -29,15 +28,15 @@ const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 export function Layout() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.me(), retry: false });
   const [searchOpen, setSearchOpen] = useState(false);
-  // Below md the sidebar is a drawer over the content rather than a column beside it —
-  // at phone widths a 248px rail leaves no room for the thing you came to read.
+  // Under 900 px the sidebar folds behind a "Sections" button (Omni UI's o-shell__fold):
+  // at phone widths a 232px rail leaves no room for the thing you came to read.
   const [navOpen, setNavOpen] = useState(false);
   const location = useLocation();
 
   const [helpOpen, setHelpOpen] = useState(false);
   const navigate = useNavigate();
 
-  // Navigating is the end of the reason the drawer was open.
+  // Navigating is the end of the reason the sections were unfolded.
   useEffect(() => setNavOpen(false), [location.pathname]);
 
   // g-then-key jumps between the main views, the way every keyboard-driven tracker does.
@@ -87,77 +86,28 @@ export function Layout() {
       <a className="o-skip" href="#content">
         Skip to content
       </a>
-      {/* Omni UI's sidebar shell, kept to a fixed viewport: the sidebar stays put and only
-          <main> scrolls. Below md the sidebar is a drawer, so the utilities here undo the
-          bundle's under-900 px stacking (column shell, full-width side, row nav). */}
-      <div className="o-shell o-shell--sidebar h-screen min-h-0 flex-row overflow-hidden">
-        {navOpen && (
-          <button
-            aria-label="Close navigation"
-            onClick={() => setNavOpen(false)}
-            className="fixed inset-0 z-30 cursor-default bg-scrim md:hidden"
-          />
-        )}
-        <Sidebar me={me.data} onSearch={() => setSearchOpen(true)} searchOpen={searchOpen} open={navOpen} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <MobileBar onOpenNav={() => setNavOpen(true)} onSearch={() => setSearchOpen(true)} searchOpen={searchOpen} />
-          {/* relative: .o-visually-hidden is position:absolute, and in a non-positioned
-              scroller it escapes and grows the page (Omni UI gap, seen in logging). */}
-          <main id="content" tabIndex={-1} className="o-shell__main relative min-w-0 flex-1 overflow-auto p-0">
-            <Outlet />
-          </main>
-        </div>
+      {/* Omni UI's sidebar shell. At 900 px and wider it is a fixed viewport: the
+          sidebar stays put and only <main> scrolls. Under 900 px the bundle stacks it,
+          the sidebar folds, and the page scrolls as a whole. */}
+      <div className="o-shell o-shell--sidebar min-[900px]:h-screen min-[900px]:min-h-0 min-[900px]:overflow-hidden">
+        <Sidebar
+          me={me.data}
+          onSearch={() => setSearchOpen(true)}
+          searchOpen={searchOpen}
+          open={navOpen}
+          onToggle={() => setNavOpen((o) => !o)}
+          onClose={() => setNavOpen(false)}
+        />
+        {/* relative: .o-visually-hidden is position:absolute, and in a non-positioned
+            scroller it escapes and grows the page (Omni UI gap, seen in logging). */}
+        <main id="content" tabIndex={-1} className="o-shell__main relative min-w-0 flex-1 p-0 min-[900px]:overflow-auto">
+          <Outlet />
+        </main>
       </div>
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <ConfirmHost />
     </ProjectProvider>
-  );
-}
-
-/** The mobile-only header: the drawer handle and search, which live in the sidebar above md. */
-function MobileBar({
-  onOpenNav,
-  onSearch,
-  searchOpen,
-}: {
-  onOpenNav: () => void;
-  onSearch: () => void;
-  searchOpen: boolean;
-}) {
-  const unread = useUnread();
-  return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-subtle bg-raised px-3 py-2 md:hidden">
-      <button onClick={onOpenNav} aria-label="Open navigation" className="o-btn o-btn--icon text-secondary">
-        <IconMenu size={18} />
-      </button>
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-accent text-on-accent" aria-hidden="true">
-        <IconMark size={16} />
-      </span>
-      <span className="truncate text-sm font-bold text-primary">Omni BugTracker</span>
-      <span className="grow" />
-      <NavLink
-        to="/inbox"
-        aria-label={unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
-        className="o-btn o-btn--icon relative text-secondary"
-      >
-        <IconInbox size={18} />
-        {unread > 0 && (
-          <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 font-mono text-[11px] font-semibold leading-none text-on-accent">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </NavLink>
-      <button
-        onClick={onSearch}
-        aria-label="Search"
-        aria-haspopup="dialog"
-        aria-expanded={searchOpen}
-        className="o-btn o-btn--icon text-secondary"
-      >
-        <IconSearch size={18} />
-      </button>
-    </header>
   );
 }
 
@@ -198,12 +148,30 @@ function Sidebar({
   onSearch,
   searchOpen,
   open,
+  onToggle,
+  onClose,
 }: {
   me?: User;
   onSearch: () => void;
   searchOpen: boolean;
   open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
 }) {
+  const sectionsRef = useRef<HTMLButtonElement>(null);
+  const foldRef = useRef<HTMLDivElement>(null);
+  // Escape inside the unfolded sections folds them again and returns to the button.
+  useEffect(() => {
+    const fold = foldRef.current;
+    if (!fold || !open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      onClose();
+      sectionsRef.current?.focus();
+    };
+    fold.addEventListener("keydown", onKey);
+    return () => fold.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   const { projects, projectKey, current, setProjectKey } = useProject();
   const unread = useUnread();
   const canManage = CAN_MANAGE.has(me?.role ?? "");
@@ -217,11 +185,10 @@ function Sidebar({
   const openCount = overview.data?.open_issues;
 
   return (
-    <aside
-      className={`o-shell__side fixed inset-y-0 left-0 z-40 h-full w-sidebar shrink-0 overflow-y-auto border-b-0 border-r border-solid border-subtle transition-transform md:relative md:translate-x-0 md:transition-none ${
-        open ? "translate-x-0" : "-translate-x-full"
-      }`}
-    >
+    // data-o-folded, data-o-open and the Sections button are Omni UI 0.5.0's folding
+    // sidebar; React owns the state (omni-ui.js wires the fold only for server-rendered
+    // markup, and here navigating must fold it again).
+    <aside data-o-folded="" className="o-shell__side min-[900px]:relative min-[900px]:h-full min-[900px]:overflow-y-auto">
       <NavLink to="/" className="o-shell__brand" aria-label="Omni BugTracker, dashboard">
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-accent text-on-accent" aria-hidden="true">
           <IconMark size={18} />
@@ -232,78 +199,120 @@ function Sidebar({
         </span>
       </NavLink>
 
-      {/* The omni/ switcher's no-JS baseline: a link to the Omni-Link directory. Not the
-          palette, which would bind ⌘K over the tracker's own search. */}
-      <a className="o-switcher" href="http://omni/" aria-label="Switch product. Current: omni/bugtracker">
-        <span className="o-switcher__prefix">omni/</span>
-        <span className="o-switcher__label">Go to…</span>
-      </a>
-
-      <ProjectSwitcher
-        projects={projects}
-        current={current}
-        projectKey={projectKey}
-        onChange={setProjectKey}
-        canManage={canManage}
-      />
-
-      <button onClick={onSearch} aria-haspopup="dialog" aria-expanded={searchOpen} className="o-switcher mt-2 w-full">
-        <IconSearch size={16} />
-        <span className="o-switcher__label">Search</span>
-        <kbd className="o-kbd">⌘K</kbd>
+      {/* Inbox and Search stay one tap away while the sections are folded. */}
+      <div className="ml-auto flex items-center gap-1 min-[900px]:hidden">
+        <NavLink
+          to="/inbox"
+          aria-label={unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
+          className="o-btn o-btn--quiet o-btn--icon text-secondary"
+        >
+          <IconInbox size={18} />
+          {unread > 0 && (
+            <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 font-mono text-[11px] font-semibold leading-none text-on-accent">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </NavLink>
+        <button
+          onClick={onSearch}
+          aria-label="Search"
+          aria-haspopup="dialog"
+          aria-expanded={searchOpen}
+          className="o-btn o-btn--quiet o-btn--icon text-secondary"
+        >
+          <IconSearch size={18} />
+        </button>
+      </div>
+      <button
+        ref={sectionsRef}
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls="shell-fold"
+        className="o-btn o-btn--secondary o-btn--compact o-shell__sections ml-2"
+      >
+        Sections
       </button>
 
-      <nav aria-labelledby="nav-workspace" className="mt-2 flex grow flex-col">
-        <div className="o-shell__group" id="nav-workspace">
-          Workspace
-        </div>
-        <ul className="o-shell__nav flex-col">
-          {/* Above Dashboard: what is mine comes before how the project is doing. Left as
-              its own route rather than replacing "/" — swapping somebody's home page out
-              from under them is their call, and it is a one-line change. */}
-          <NavItem to="/my" icon={<IconTarget size={17} />} label="My work" />
-          <NavItem to="/" end icon={<IconDashboard size={17} />} label="Dashboard" />
-          <NavItem
-            to="/inbox"
-            icon={<IconInbox size={17} />}
-            label="Inbox"
-            trailing={unread > 0 ? String(unread) : undefined}
-            trailingLabel="unread"
-          />
-          <NavItem
-            to="/issues"
-            icon={<IconTarget size={17} />}
-            label="Issues"
-            trailing={openCount != null ? String(openCount) : undefined}
-            trailingLabel="open"
-          />
-          <NavItem to="/board" icon={<IconBoard size={17} />} label="Board" />
-          <NavItem to="/reports" icon={<IconDashboard size={17} />} label="Reports" />
-          <NavItem to="/iterations" icon={<IconFlag size={17} />} label="Iterations" />
-          <NavItem to="/milestones" icon={<IconFlag size={17} />} label="Milestones" />
-          <NavItem to="/releases" icon={<IconTag size={17} />} label="Releases" />
-          <NavItem to="/settings" icon={<IconGear size={17} />} label="Settings" />
-        </ul>
-      </nav>
+      <div
+        ref={foldRef}
+        id="shell-fold"
+        className="o-shell__fold"
+        data-o-open={open ? "" : undefined}
+      >
+        {/* The omni/ switcher's no-JS baseline: a link to the Omni-Link directory. Not the
+            palette, which would bind ⌘K over the tracker's own search. */}
+        <a className="o-switcher" href="http://omni/" aria-label="Switch product. Current: omni/bugtracker">
+          <span className="o-switcher__prefix">omni/</span>
+          <span className="o-switcher__label">Go to…</span>
+        </a>
 
-      <ThemeSwitcher className="mt-3 w-full" />
+        <ProjectSwitcher
+          projects={projects}
+          current={current}
+          projectKey={projectKey}
+          onChange={setProjectKey}
+          canManage={canManage}
+        />
 
-      <div className="o-shell__account mt-2 border-t border-subtle px-1 pt-3">
-        <Avatar user={me} size={32} />
-        <div className="flex min-w-0 grow flex-col">
-          <span className="truncate text-sm font-semibold leading-tight text-primary">
-            {me?.display_name || me?.email || "Signed in"}
-          </span>
-          <span className="text-xs capitalize text-secondary">{me?.role ?? "member"}</span>
-        </div>
-        <button
-          onClick={() => session.logout()}
-          title="Sign out"
-          aria-label="Sign out"
-          className="o-btn o-btn--icon text-secondary"
-        >
-          <IconLogout size={16} />
+        <button onClick={onSearch} aria-haspopup="dialog" aria-expanded={searchOpen} className="o-switcher mt-2 w-full">
+          <IconSearch size={16} />
+          <span className="o-switcher__label">Search</span>
+          <kbd className="o-kbd">⌘K</kbd>
         </button>
+
+        <nav aria-labelledby="nav-workspace" className="mt-2 flex grow flex-col">
+          <div className="o-shell__group" id="nav-workspace">
+            Workspace
+          </div>
+          <ul className="o-shell__nav flex-col">
+            {/* Above Dashboard: what is mine comes before how the project is doing. Left as
+                its own route rather than replacing "/" — swapping somebody's home page out
+                from under them is their call, and it is a one-line change. */}
+            <NavItem to="/my" icon={<IconTarget size={17} />} label="My work" />
+            <NavItem to="/" end icon={<IconDashboard size={17} />} label="Dashboard" />
+            <NavItem
+              to="/inbox"
+              icon={<IconInbox size={17} />}
+              label="Inbox"
+              trailing={unread > 0 ? String(unread) : undefined}
+              trailingLabel="unread"
+            />
+            <NavItem
+              to="/issues"
+              icon={<IconTarget size={17} />}
+              label="Issues"
+              trailing={openCount != null ? String(openCount) : undefined}
+              trailingLabel="open"
+            />
+            <NavItem to="/board" icon={<IconBoard size={17} />} label="Board" />
+            <NavItem to="/reports" icon={<IconDashboard size={17} />} label="Reports" />
+            <NavItem to="/iterations" icon={<IconFlag size={17} />} label="Iterations" />
+            <NavItem to="/milestones" icon={<IconFlag size={17} />} label="Milestones" />
+            <NavItem to="/releases" icon={<IconTag size={17} />} label="Releases" />
+            <NavItem to="/settings" icon={<IconGear size={17} />} label="Settings" />
+          </ul>
+        </nav>
+
+        <ThemeSwitcher className="mt-3 w-full" />
+
+        <div className="o-shell__account mt-2 border-t border-subtle px-1 pt-3">
+          <Avatar user={me} size={32} />
+          <div className="flex min-w-0 grow flex-col">
+            <span className="truncate text-sm font-semibold leading-tight text-primary">
+              {me?.display_name || me?.email || "Signed in"}
+            </span>
+            <span className="text-xs capitalize text-secondary">{me?.role ?? "member"}</span>
+          </div>
+          <button
+            onClick={() => session.logout()}
+            title="Sign out"
+            aria-label="Sign out"
+            className="o-btn o-btn--icon text-secondary"
+          >
+            <IconLogout size={16} />
+          </button>
+        </div>
       </div>
     </aside>
   );

@@ -398,9 +398,12 @@ function IssueRow({
     <Link
       ref={rowRef}
       to={`/issues/${issue.key}`}
-      className={`flex items-center gap-2 border-b border-subtle px-4 py-2 transition hover:bg-hover sm:gap-4 md:px-9 ${
+      // Omni UI 0.5.0's row cursor: data-o-cursor on an o-rowlist__row draws the hover
+      // ground and a focus-coloured leading bar for the j/k row.
+      data-o-cursor={focused ? "" : undefined}
+      className={`o-rowlist__row flex-nowrap gap-2 px-4 py-2 transition hover:bg-hover sm:gap-4 md:px-9 ${
         selected ? "bg-selected" : ""
-      } ${focused ? "bg-sunken ring-1 ring-inset ring-focus" : ""}`}
+      }`}
     >
       <span
         className="flex w-4 shrink-0 justify-center"
