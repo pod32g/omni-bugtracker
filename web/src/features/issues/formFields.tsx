@@ -299,11 +299,23 @@ export function Modal({
       ref={dialogRef}
       aria-labelledby={headingID}
       className="o-dialog m-0 mt-auto max-h-[92vh] w-full max-w-full overflow-auto rounded-b-none p-4 sm:m-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-b-sheet sm:p-6"
+      // Escape is taken on keydown, before it becomes the dialog's close request.
+      // Chromium makes a second cancel in a row non-cancelable, so cancelling the
+      // `cancel` event alone let a second Escape close the dialog behind React's back
+      // (after "keep editing"), leaving the form mounted and invisible.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        requestClose();
+      }}
       onCancel={(e) => {
-        // Escape: the owner decides, so a dirty form can ask first.
+        // Other close requests (a platform back gesture): the owner decides too.
         e.preventDefault();
         requestClose();
       }}
+      // If the browser closes it anyway, React follows instead of keeping a dead form.
+      onClose={() => onClose()}
       onMouseDown={(e) => {
         // mousedown on the backdrop itself, not a drag that began inside the panel and
         // happened to end out here — releasing a text selection outside the dialog used

@@ -100,7 +100,9 @@ export function Layout() {
         <Sidebar me={me.data} onSearch={() => setSearchOpen(true)} open={navOpen} />
         <div className="flex min-w-0 flex-1 flex-col">
           <MobileBar onOpenNav={() => setNavOpen(true)} onSearch={() => setSearchOpen(true)} />
-          <main id="content" tabIndex={-1} className="o-shell__main min-w-0 flex-1 overflow-auto p-0">
+          {/* relative: .o-visually-hidden is position:absolute, and in a non-positioned
+              scroller it escapes and grows the page (Omni UI gap, seen in logging). */}
+          <main id="content" tabIndex={-1} className="o-shell__main relative min-w-0 flex-1 overflow-auto p-0">
             <Outlet />
           </main>
         </div>
@@ -190,7 +192,7 @@ function Sidebar({ me, onSearch, open }: { me?: User; onSearch: () => void; open
 
   return (
     <aside
-      className={`o-shell__side fixed inset-y-0 left-0 z-40 h-full w-sidebar shrink-0 overflow-y-auto border-b-0 border-r border-solid border-subtle transition-transform md:static md:translate-x-0 md:transition-none ${
+      className={`o-shell__side fixed inset-y-0 left-0 z-40 h-full w-sidebar shrink-0 overflow-y-auto border-b-0 border-r border-solid border-subtle transition-transform md:relative md:translate-x-0 md:transition-none ${
         open ? "translate-x-0" : "-translate-x-full"
       }`}
     >

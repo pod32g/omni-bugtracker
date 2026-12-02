@@ -131,6 +131,8 @@ export function Dialog({
   const opener = useRef<Element | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const openRef = useRef(open);
+  openRef.current = open;
 
   useEffect(() => {
     const dlg = ref.current;
@@ -160,6 +162,9 @@ export function Dialog({
       onCloseRef.current();
     };
     const onClosed = () => {
+      // Closed by the browser rather than by `open` going false: tell the owner, so
+      // its state follows and the dialog can open again.
+      if (openRef.current) onCloseRef.current();
       const el = opener.current;
       if (el instanceof HTMLElement && el.isConnected) el.focus();
     };
@@ -176,6 +181,14 @@ export function Dialog({
       ref={ref}
       aria-labelledby={labelledBy}
       className={`o-dialog ${className}`}
+      // Escape is taken on keydown, before it becomes a close request: Chromium makes a
+      // second cancel in a row non-cancelable, which would close the dialog under React.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current();
+      }}
       // mousedown on the backdrop itself, not a drag that began inside and ended outside.
       onMouseDown={(e) => {
         if (e.target !== e.currentTarget) return;

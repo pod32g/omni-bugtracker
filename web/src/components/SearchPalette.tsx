@@ -67,9 +67,20 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
       ref={dialogRef}
       className="o-palette"
       aria-label="Search issues"
+      // Escape on keydown, before it becomes a close request (a second cancel in a row
+      // is not cancelable in Chromium); and if the browser closes it anyway, follow.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
+      }}
+      onClose={() => {
+        if (open) onClose();
       }}
       onMouseDown={(e) => {
         if (e.target !== e.currentTarget) return;
