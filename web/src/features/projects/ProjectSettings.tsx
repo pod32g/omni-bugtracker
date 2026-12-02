@@ -1139,10 +1139,12 @@ function ComponentRow({
   useEffect(() => setName(component.name), [component.name]);
 
   return (
-    <div className="flex items-center gap-3 p-3.5">
+    // Wraps on a phone: the lead picker and Delete used to be cut off at 390 px.
+    <div className="flex flex-wrap items-center gap-3 p-3.5">
       <input
         value={name}
         disabled={!canManage}
+        aria-label="Component name"
         onChange={(e) => setName(e.target.value)}
         onBlur={() => {
           const n = name.trim();
