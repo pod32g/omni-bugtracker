@@ -543,15 +543,20 @@ function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void })
       <h2 id="shortcuts-title" className="o-dialog__header">
         Keyboard shortcuts
       </h2>
-      <dl className="o-kv o-dialog__body">
-        {SHORTCUTS.map((s) => (
-          <div key={s.keys}>
-            <dt className="font-mono text-xs">{s.keys}</dt>
-            <dd className="text-sm">{s.what}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="o-caption mb-0 mt-4">Shortcuts are off while a text field has focus.</p>
+      {/* The body scrolls when the dialog fills a phone; the list inside keeps its own height. */}
+      <div className="o-dialog__body">
+        <dl className="o-kv">
+          {SHORTCUTS.map((s) => (
+            <div key={s.keys}>
+              <dt className="font-mono text-xs">{s.keys}</dt>
+              {/* Omni UI 0.5.0 gap: under 600 px o-kv rows turn into columns but dd keeps
+                its 16em flex-basis, which becomes a 240 px height. */}
+            <dd className="text-sm max-[599px]:basis-auto">{s.what}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="o-caption mb-0 mt-4">Shortcuts are off while a text field has focus.</p>
+      </div>
     </Dialog>
   );
 }
