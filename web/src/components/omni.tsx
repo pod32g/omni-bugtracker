@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 // Thin React pieces over Omni UI's o-* classes (public/omni-ui.css). There are no shared
 // React wrappers yet, so these render the documented markup and nothing more.
@@ -202,35 +202,24 @@ export function Dialog({
   );
 }
 
-const THEME_KEY = "omni-theme";
-type ThemeChoice = "system" | "light" | "dark";
 declare global {
   interface Window {
-    omni?: { getTheme?: () => { theme: "light" | "dark"; choice: ThemeChoice } };
+    omni?: { syncThemeControls?: () => void };
   }
 }
 
-// omni-ui.js (0.5.0) knows the choice; the stored key is the fallback if it is missing.
-const readThemeChoice = (): ThemeChoice => {
-  const fromBundle = window.omni?.getTheme?.().choice;
-  if (fromBundle === "light" || fromBundle === "dark" || fromBundle === "system") return fromBundle;
-  try {
-    const v = localStorage.getItem(THEME_KEY);
-    return v === "light" || v === "dark" ? v : "system";
-  } catch {
-    return "system";
-  }
-};
-
 /**
  * ThemeSwitcher is Omni UI's theme control: an o-segmented radio group named o-theme.
- * omni-ui.js listens for its change event, sets data-theme on <html> and stores the
- * choice under omni-theme; React only mirrors which radio is checked, because these
- * radios render after the bundle's own load-time sync.
+ * The radios are uncontrolled. omni-ui.js owns them: its change listener sets
+ * data-theme on <html> and stores the choice under omni-theme, and
+ * omni.syncThemeControls() (0.5.0) checks the stored choice. These radios render after
+ * the bundle's own load-time sync, so it is called again once they are in the page.
  */
 export function ThemeSwitcher({ className = "" }: { className?: string }) {
-  const [choice, setChoice] = useState<ThemeChoice>(readThemeChoice);
-  const options: [ThemeChoice, string][] = [
+  useEffect(() => {
+    window.omni?.syncThemeControls?.();
+  }, []);
+  const options: ["system" | "light" | "dark", string][] = [
     ["system", "System"],
     ["light", "Light"],
     ["dark", "Dark"],
@@ -240,7 +229,7 @@ export function ThemeSwitcher({ className = "" }: { className?: string }) {
       <legend>Theme</legend>
       {options.map(([value, label]) => (
         <label key={value} className="o-segmented__item">
-          <input type="radio" name="o-theme" value={value} checked={choice === value} onChange={() => setChoice(value)} />
+          <input type="radio" name="o-theme" value={value} />
           <span>{label}</span>
         </label>
       ))}
