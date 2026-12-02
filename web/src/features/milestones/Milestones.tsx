@@ -135,7 +135,7 @@ function MilestoneCard({
 
   return (
     <div className={`o-card flex flex-col gap-3 p-5 ${m.state === "closed" ? "opacity-70" : ""}`}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Link
           to={`/issues?filter=${encodeURIComponent(`milestone:${m.id}`)}`}
           className="text-base font-semibold text-primary transition hover:text-accent"

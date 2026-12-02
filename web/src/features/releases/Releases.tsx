@@ -156,7 +156,7 @@ function ReleaseCard({
   });
   return (
     <div className={`o-card flex flex-col gap-2.5 p-5 ${published ? "opacity-80" : ""}`}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-sunken text-secondary">
           <IconTag size={14} />
         </span>
@@ -184,7 +184,7 @@ function ReleaseCard({
         {canManage && !published && (
           <button
             onClick={onPublish}
-            className="o-btn o-btn--primary shrink-0"
+            className="o-btn o-btn--secondary shrink-0"
           >
             Publish
           </button>

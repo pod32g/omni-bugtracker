@@ -297,7 +297,7 @@ function ComponentsSection({ projectKey, canManage }: { projectKey: string; canM
           <button
             disabled={!newName.trim() || create.isPending}
             onClick={() => create.mutate()}
-            className="o-btn o-btn--primary gap-1.5"
+            className="o-btn o-btn--secondary gap-1.5"
           >
             <IconPlus size={15} />
             Add
@@ -433,7 +433,7 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
             <button
               disabled={!name.trim() || save.isPending}
               onClick={() => save.mutate()}
-              className="o-btn o-btn--primary gap-1.5"
+              className="o-btn o-btn--secondary gap-1.5"
             >
               <IconPlus size={15} />
               {editing ? "Save" : "Add"}
@@ -680,7 +680,7 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
             <button
               disabled={!label.trim() || !fieldKey || (needsOptions && !options.trim()) || create.isPending}
               onClick={() => create.mutate()}
-              className="o-btn o-btn--primary gap-1.5"
+              className="o-btn o-btn--secondary gap-1.5"
             >
               <IconPlus size={15} />
               Add
@@ -893,7 +893,7 @@ function SLASection({ projectKey, canManage }: { projectKey: string; canManage: 
           <button
             disabled={create.isPending || !Number(respN) || !Number(resoN)}
             onClick={() => create.mutate()}
-            className="o-btn o-btn--primary gap-1.5"
+            className="o-btn o-btn--secondary gap-1.5"
           >
             <IconPlus size={15} />
             Add
@@ -1068,7 +1068,7 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
           <button
             disabled={!newUser || put.isPending}
             onClick={() => put.mutate({ userId: newUser, role: newRole })}
-            className="o-btn o-btn--primary gap-1.5"
+            className="o-btn o-btn--secondary gap-1.5"
           >
             <IconPlus size={15} />
             Add
