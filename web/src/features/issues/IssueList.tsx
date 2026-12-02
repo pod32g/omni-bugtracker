@@ -255,11 +255,7 @@ export function IssueList() {
                     key={q.label}
                     onClick={() => setFilter(q.filter)}
                     aria-pressed={active}
-                    className={`flex h-[26px] items-center rounded-full px-3 text-[13px] transition ${
-                      active
-                        ? "bg-accent font-semibold text-on-accent"
-                        : "border border-subtle font-medium text-secondary hover:border-strong hover:text-primary"
-                    }`}
+                    className="o-filter-chip"
                   >
                     {q.label}
                   </button>
@@ -491,6 +487,8 @@ function ExportMenu({
         onClick={() => setOpen((o) => !o)}
         disabled={disabled}
         title={disabled ? "Nothing to export" : "Export these issues"}
+        aria-label="Export these issues"
+        aria-expanded={open}
         className="o-btn o-btn--secondary gap-1.5"
       >
         <IconArrowDown size={13} />
@@ -499,13 +497,13 @@ function ExportMenu({
       {open && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-[34px] z-20 w-40 rounded-control border border-subtle bg-surface py-1 shadow-popover">
+          <div className="o-menu__list">
             {(["csv", "json"] as const).map((format) => (
               <a
                 key={format}
                 href={api.exportIssuesURL(projectKey, filter, sort, format)}
                 onClick={() => setOpen(false)}
-                className="block px-3 py-2 text-sm text-primary transition hover:bg-hover"
+                className="o-menu__item"
               >
                 Download {format.toUpperCase()}
               </a>
@@ -617,13 +615,7 @@ function SharedViews({
                 v.author ? ` (shared by ${v.author.display_name})` : ""
               }`}
               aria-pressed={active}
-              className={`flex h-[30px] items-center gap-1.5 rounded-full px-3.5 text-sm transition ${
-                canManage ? "pr-6" : ""
-              } ${
-                active
-                  ? "bg-accent font-semibold text-on-accent"
-                  : "border border-accent bg-selected font-medium text-accent hover:border-accent"
-              }`}
+              className={`o-filter-chip ${canManage ? "pr-6" : ""}`}
             >
               {v.is_default && <span title="Opens by default">★</span>}
               {v.name}
@@ -632,7 +624,6 @@ function SharedViews({
               <ViewMenu
                 view={v}
                 projectKey={projectKey}
-                active={active}
                 onSetDefault={() => setDefault.mutate(v.id)}
                 onDelete={() => del.mutate(v.id)}
               />
@@ -652,13 +643,11 @@ function SharedViews({
 function ViewMenu({
   view,
   projectKey,
-  active,
   onSetDefault,
   onDelete,
 }: {
   view: SavedSearch;
   projectKey: string;
-  active: boolean;
   onSetDefault: () => void;
   onDelete: () => void;
 }) {
@@ -668,23 +657,24 @@ function ViewMenu({
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label={`Manage shared view ${view.name}`}
-        className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs transition ${
+        aria-expanded={open}
+        className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs text-secondary transition hover:text-primary ${
           open ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-        } ${active ? "text-on-accent" : "text-accent hover:text-accent"}`}
+        }`}
       >
         ⋯
       </button>
       {open && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-[34px] z-20 w-52 rounded-control border border-subtle bg-surface py-1 text-left shadow-popover">
+          <div className="o-menu__list left-0 right-auto">
             {!view.is_default && (
               <button
                 onClick={() => {
                   setOpen(false);
                   onSetDefault();
                 }}
-                className="block w-full px-3 py-2 text-left text-sm text-primary transition hover:bg-hover"
+                className="o-menu__item"
               >
                 Open by default in {projectKey}
               </button>
@@ -696,7 +686,7 @@ function ViewMenu({
                   onDelete();
                 }
               }}
-              className="block w-full px-3 py-2 text-left text-sm text-primary transition hover:bg-hover"
+              className="o-menu__item"
             >
               Delete for everyone
             </button>
@@ -751,11 +741,7 @@ function SavedSearches({
               onClick={() => onApply(s.query)}
               title={s.query}
               aria-pressed={active}
-              className={`flex h-[30px] items-center rounded-full px-3.5 pr-9 text-sm transition ${
-                active
-                  ? "bg-accent font-semibold text-on-accent"
-                  : "border border-subtle font-medium text-secondary hover:border-strong hover:text-primary"
-              }`}
+              className="o-filter-chip pr-9"
             >
               {s.name}
             </button>
@@ -764,9 +750,7 @@ function SavedSearches({
                 if (window.confirm(`Delete saved search “${s.name}”?`)) del.mutate(s.id);
               }}
               aria-label={`Delete saved search ${s.name}`}
-              className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs opacity-0 transition group-hover:opacity-100 ${
-                active ? "text-on-accent" : "text-tertiary hover:text-critical"
-              }`}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-secondary opacity-0 transition hover:text-primary group-hover:opacity-100"
             >
               ×
             </button>
@@ -779,9 +763,7 @@ function SavedSearches({
                 }}
                 title={`Share with everyone on ${projectKey}`}
                 aria-label={`Share saved search ${s.name} with the project`}
-                className={`absolute right-5 top-1/2 -translate-y-1/2 text-xs opacity-0 transition group-hover:opacity-100 ${
-                  active ? "text-on-accent" : "text-tertiary hover:text-accent"
-                }`}
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-xs text-secondary opacity-0 transition hover:text-accent group-hover:opacity-100"
               >
                 ↑
               </button>

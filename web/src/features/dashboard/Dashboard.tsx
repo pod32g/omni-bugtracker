@@ -40,13 +40,6 @@ const statusBar: Record<Status, string> = {
 };
 const barColor = (status: string) => statusBar[issueStatus[status as IssueStatus] ?? "neutral"];
 
-// A decorative mark beside each activity line; the verb is in the sentence. Red is for
-// critical only, so a new issue is info rather than the old red.
-function activityDot(verb: string): string {
-  if (verb.includes("resolved") || verb.includes("closed")) return "bg-ok";
-  if (verb.includes("created")) return "bg-info";
-  return "bg-neutral";
-}
 
 export function Dashboard() {
   const { projectKey } = useProject();
@@ -183,24 +176,21 @@ export function Dashboard() {
             {data.recent_activity.length === 0 ? (
               <p className="text-sm text-tertiary">No activity yet.</p>
             ) : (
-              <ul className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto xl:max-h-[360px]">
+              <ul className="o-feed min-h-0 flex-1 overflow-y-auto xl:max-h-[360px]">
                 {data.recent_activity.map((a) => (
-                  <li key={a.id} className="flex items-center gap-3">
-                    <span aria-hidden="true" className={`h-[7px] w-[7px] shrink-0 rounded-full ${activityDot(a.verb)}`} />
-                    <span className="grow text-sm text-secondary">
+                  <li key={a.id} className="o-feed__item">
+                    <p className="o-feed__text text-sm text-secondary">
                       <span className="text-primary">{a.actor?.display_name ?? "system"}</span> {describeActivity(a)}
                       {a.issue_key && (
                         <>
                           {" "}
-                          <Link to={`/issues/${a.issue_key}`} className="font-mono text-accent hover:underline">
+                          <Link to={`/issues/${a.issue_key}`} className="font-mono">
                             {a.issue_key}
                           </Link>
                         </>
                       )}
-                    </span>
-                    <span className="shrink-0 font-mono text-xs text-tertiary">
-                      {timeAgo(a.occurred_at).replace(" ago", "")}
-                    </span>
+                    </p>
+                    <span className="o-feed__time font-mono">{timeAgo(a.occurred_at).replace(" ago", "")}</span>
                   </li>
                 ))}
               </ul>

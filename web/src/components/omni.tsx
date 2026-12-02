@@ -204,7 +204,16 @@ export function Dialog({
 
 const THEME_KEY = "omni-theme";
 type ThemeChoice = "system" | "light" | "dark";
+declare global {
+  interface Window {
+    omni?: { getTheme?: () => { theme: "light" | "dark"; choice: ThemeChoice } };
+  }
+}
+
+// omni-ui.js (0.5.0) knows the choice; the stored key is the fallback if it is missing.
 const readThemeChoice = (): ThemeChoice => {
+  const fromBundle = window.omni?.getTheme?.().choice;
+  if (fromBundle === "light" || fromBundle === "dark" || fromBundle === "system") return fromBundle;
   try {
     const v = localStorage.getItem(THEME_KEY);
     return v === "light" || v === "dark" ? v : "system";
@@ -216,7 +225,8 @@ const readThemeChoice = (): ThemeChoice => {
 /**
  * ThemeSwitcher is Omni UI's theme control: an o-segmented radio group named o-theme.
  * omni-ui.js listens for its change event, sets data-theme on <html> and stores the
- * choice under omni-theme; React only mirrors which radio is checked.
+ * choice under omni-theme; React only mirrors which radio is checked, because these
+ * radios render after the bundle's own load-time sync.
  */
 export function ThemeSwitcher({ className = "" }: { className?: string }) {
   const [choice, setChoice] = useState<ThemeChoice>(readThemeChoice);

@@ -81,11 +81,7 @@ function SimilarIssues({
               type="button"
               onClick={() => onMarkDuplicate(duplicateOf === s.issue_key ? null : s.issue_key)}
               aria-pressed={duplicateOf === s.issue_key}
-              className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] transition ${
-                duplicateOf === s.issue_key
-                  ? "border-accent bg-selected font-medium text-accent"
-                  : "border-subtle text-tertiary hover:border-strong hover:text-secondary"
-              }`}
+              className="o-filter-chip shrink-0"
             >
               {duplicateOf === s.issue_key ? "marked duplicate" : "duplicate of this"}
             </button>
@@ -236,11 +232,7 @@ export function NewIssueForm({ projectKey, onClose }: { projectKey: string; onCl
                 type="button"
                 onClick={() => applyTemplate(t.id)}
                 aria-pressed={templateID === t.id}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                  templateID === t.id
-                    ? "border-accent bg-selected text-accent"
-                    : "border-subtle text-secondary hover:border-strong hover:text-primary"
-                }`}
+                className="o-filter-chip"
               >
                 {t.name}
               </button>

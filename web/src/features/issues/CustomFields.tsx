@@ -51,11 +51,7 @@ export function FieldInput({
                 type="button"
                 onClick={() => onChange(on ? selected.filter((s) => s !== o) : [...selected, o])}
                 aria-pressed={on}
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${
-                  on
-                    ? "border-accent bg-selected text-accent"
-                    : "border-subtle text-secondary hover:border-strong hover:text-primary"
-                }`}
+                className="o-filter-chip"
               >
                 {o}
               </button>

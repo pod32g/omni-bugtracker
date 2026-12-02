@@ -35,14 +35,16 @@
 .markdown a {
   @apply text-link underline underline-offset-2 hover:opacity-80;
 }
-.markdown pre {
-  @apply my-3 overflow-x-auto rounded-control bg-inverse p-4 font-mono text-[13px] leading-[1.6] text-inverse;
+/* Fenced code renders inside Omni UI's .o-code (IssueDetail maps <pre> to it), which
+   owns the ground, border, padding and scrolling; only its spacing in prose is ours. */
+.markdown .o-code {
+  @apply my-3;
 }
 .markdown :not(pre) > code {
   @apply rounded-xs border border-subtle bg-sunken px-1 py-0.5 font-mono text-[0.9em] text-primary;
 }
 .markdown pre code {
-  @apply border-0 bg-transparent p-0 text-inverse;
+  @apply border-0 bg-transparent p-0;
 }
 /* @mentions: visible as a mention without pretending to be a link — there is no user
    page to open, and a dead anchor is worse than a highlight. */

@@ -380,7 +380,9 @@ function ProjectSwitcher({
       {open && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-control border border-subtle bg-surface py-1 shadow-popover">
+          {/* Omni UI's row-menu list and items, opened by React state (o-menu's own
+              details/summary wiring is for server-rendered menus). Full width of the switcher. */}
+          <div className="o-menu__list left-0 right-0 max-h-72 overflow-y-auto">
             {projects.length === 0 && (
               <div className="px-3 py-2 text-xs text-tertiary">No projects yet.</div>
             )}
@@ -392,9 +394,7 @@ function ProjectSwitcher({
                   setOpen(false);
                 }}
                 aria-current={p.key === projectKey ? "true" : undefined}
-                className={`flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-hover ${
-                  p.key === projectKey ? "bg-selected" : ""
-                }`}
+                className={`o-menu__item gap-2.5 ${p.key === projectKey ? "bg-selected" : ""}`}
               >
                 <span className="rounded-sm bg-selected px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
                   {p.key}
@@ -404,14 +404,14 @@ function ProjectSwitcher({
             ))}
             {canManage && (
               <>
-                {projects.length > 0 && <div className="my-1 border-t border-subtle" />}
+                {projects.length > 0 && <hr className="o-menu__separator" />}
                 {current && (
                   <button
                     onClick={() => {
                       setOpen(false);
                       navigate(`/projects/${current.key}/settings`);
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-secondary transition hover:bg-hover hover:text-primary"
+                    className="o-menu__item"
                   >
                     <IconGear size={14} />
                     Project settings
@@ -423,7 +423,7 @@ function ProjectSwitcher({
                     setCreating(true);
                   }}
                   aria-haspopup="dialog"
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-accent transition hover:bg-hover"
+                  className="o-menu__item text-accent"
                 >
                   <IconPlus size={14} />
                   New project
@@ -462,7 +462,7 @@ function NewProjectDialog({ onClose, onCreated }: { onClose: () => void; onCreat
   const valid = /^[A-Z][A-Z0-9]{1,9}$/.test(key) && name.trim().length > 0;
 
   return (
-    <Dialog open onClose={onClose} labelledBy="new-project-title" className="w-full max-w-sm">
+    <Dialog open onClose={onClose} labelledBy="new-project-title" className="o-dialog--sm">
       <form
         method="dialog"
         className="flex flex-col gap-4"
@@ -536,16 +536,14 @@ const SHORTCUTS: { keys: string; what: string }[] = [
 
 function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} labelledBy="shortcuts-title" className="w-full max-w-md">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="shortcuts-title" className="o-dialog__header m-0">
-          Keyboard shortcuts
-        </h2>
-        <button onClick={onClose} aria-label="Close" className="o-btn o-btn--icon o-btn--quiet text-secondary">
-          ✕
-        </button>
-      </div>
-      <dl className="o-kv">
+    <Dialog open={open} onClose={onClose} labelledBy="shortcuts-title" className="o-dialog--md">
+      <button onClick={onClose} aria-label="Close" className="o-dialog__close o-btn o-btn--quiet o-btn--icon text-secondary">
+        ✕
+      </button>
+      <h2 id="shortcuts-title" className="o-dialog__header">
+        Keyboard shortcuts
+      </h2>
+      <dl className="o-kv o-dialog__body">
         {SHORTCUTS.map((s) => (
           <div key={s.keys}>
             <dt className="font-mono text-xs">{s.keys}</dt>

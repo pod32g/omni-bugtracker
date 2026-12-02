@@ -710,11 +710,7 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
                   key={t}
                   onClick={() => setAppliesTo(on ? appliesTo.filter((x) => x !== t) : [...appliesTo, t])}
                   aria-pressed={on}
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize transition ${
-                    on
-                      ? "border-accent bg-selected text-accent"
-                      : "border-subtle text-secondary hover:border-strong hover:text-primary"
-                  }`}
+                  className="o-filter-chip capitalize"
                 >
                   {t}
                 </button>

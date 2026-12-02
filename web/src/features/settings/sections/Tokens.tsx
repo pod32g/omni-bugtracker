@@ -105,11 +105,7 @@ export function TokensSection() {
                 key={sc}
                 onClick={() => setScopes((cur) => (on ? cur.filter((v) => v !== sc) : [...cur, sc]))}
                 aria-pressed={on}
-                className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition ${
-                  on
-                    ? "border-accent bg-selected text-accent"
-                    : "border-subtle text-tertiary hover:border-strong hover:text-secondary"
-                }`}
+                className="o-filter-chip font-mono"
               >
                 {sc}
               </button>

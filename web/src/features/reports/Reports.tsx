@@ -50,11 +50,7 @@ export function Reports() {
               key={r.days}
               onClick={() => setDays(r.days)}
               aria-pressed={days === r.days}
-              className={`h-8 rounded-full px-3 text-sm transition ${
-                days === r.days
-                  ? "bg-accent font-semibold text-on-accent"
-                  : "border border-subtle text-secondary hover:border-strong hover:text-primary"
-              }`}
+              className="o-filter-chip"
             >
               {r.label}
             </button>

@@ -150,7 +150,7 @@ export function MembersSection() {
                       ? "Restore access for this user"
                       : "Revoke this user's access and API tokens. Their issues and comments stay."
                 }
-                className="shrink-0 rounded-control border border-subtle px-2.5 py-1.5 text-sm text-secondary hover:text-primary focus-visible:border-accent disabled:opacity-40"
+                className="o-btn o-btn--secondary o-btn--compact shrink-0"
               >
                 {deactivated ? "Reactivate" : "Deactivate"}
               </button>

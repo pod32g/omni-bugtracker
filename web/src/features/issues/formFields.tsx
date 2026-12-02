@@ -137,7 +137,7 @@ export function LabelsInput({
               key={s}
               type="button"
               onClick={() => add(s)}
-              className="rounded-full border border-subtle px-2 py-0.5 text-xs text-secondary transition hover:border-accent hover:text-accent"
+              className="o-btn o-btn--secondary o-btn--compact"
             >
               + {s}
             </button>
@@ -180,11 +180,7 @@ export function ComponentsSelect({
             type="button"
             onClick={() => toggle(c.name)}
             aria-pressed={active}
-            className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-              active
-                ? "border-accent bg-selected text-accent"
-                : "border-subtle text-secondary hover:border-accent hover:text-accent"
-            }`}
+            className="o-filter-chip"
           >
             {c.name}
           </button>
@@ -293,12 +289,12 @@ export function Modal({
   }, []);
 
   return (
-    // Below sm the dialog fills the screen: a centred card with 16px of gutter wastes
-    // most of a phone and leaves the form scrolling inside a box inside a page.
+    // o-dialog--lg: 720 px wide; under 600 px it fills the screen and its body scrolls,
+    // so a phone never gets a form scrolling inside a box inside a page.
     <dialog
       ref={dialogRef}
       aria-labelledby={headingID}
-      className="o-dialog m-0 mt-auto max-h-[92vh] w-full max-w-full overflow-auto rounded-b-none p-4 sm:m-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-b-sheet sm:p-6"
+      className="o-dialog o-dialog--lg"
       // Escape is taken on keydown, before it becomes the dialog's close request.
       // Chromium makes a second cancel in a row non-cancelable, so cancelling the
       // `cancel` event alone let a second Escape close the dialog behind React's back
@@ -325,15 +321,18 @@ export function Modal({
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) requestClose();
       }}
     >
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id={headingID} className="o-dialog__header m-0">
-          {title}
-        </h2>
-        <button type="button" onClick={requestClose} aria-label="Close" className="o-btn o-btn--icon o-btn--quiet text-secondary">
-          ✕
-        </button>
-      </div>
-      {children}
+      <button
+        type="button"
+        onClick={requestClose}
+        aria-label="Close"
+        className="o-dialog__close o-btn o-btn--quiet o-btn--icon text-secondary"
+      >
+        ✕
+      </button>
+      <h2 id={headingID} className="o-dialog__header">
+        {title}
+      </h2>
+      <div className="o-dialog__body text-primary">{children}</div>
     </dialog>
   );
 }

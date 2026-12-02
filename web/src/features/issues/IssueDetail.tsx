@@ -226,14 +226,14 @@ export function IssueDetail() {
           {menuOpen && (
             <>
               <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 top-[38px] z-20 w-44 rounded-control border border-subtle bg-surface py-1 shadow-popover">
+              <div className="o-menu__list">
                 <button
                   onClick={() => {
                     setMenuOpen(false);
                     archive.mutate(!i.archived_at);
                   }}
                   disabled={archive.isPending}
-                  className="block w-full px-3 py-2 text-left text-sm text-primary transition hover:bg-hover disabled:opacity-50"
+                  className="o-menu__item"
                 >
                   {i.archived_at ? "Unarchive issue" : "Archive issue"}
                 </button>
@@ -243,7 +243,7 @@ export function IssueDetail() {
                     if (window.confirm(`Delete ${i.key}? This removes it from lists (soft delete).`)) del.mutate();
                   }}
                   disabled={del.isPending}
-                  className="block w-full px-3 py-2 text-left text-sm text-primary transition hover:bg-hover disabled:opacity-50"
+                  className="o-menu__item"
                 >
                   {del.isPending ? "Deleting…" : "Delete issue"}
                 </button>
@@ -551,11 +551,7 @@ function WatchButton({ issueKey }: { issueKey: string }) {
       disabled={toggle.isPending || watchers.isLoading}
       title={watching ? "Stop watching this issue" : "Get notified about changes to this issue"}
       aria-pressed={watching}
-      className={`flex h-[34px] items-center gap-1.5 rounded-control border px-3.5 text-sm font-semibold transition disabled:opacity-60 ${
-        watching
-          ? "border-accent bg-selected text-accent"
-          : "border-subtle text-primary hover:border-strong"
-      }`}
+      className={`o-btn o-btn--secondary gap-1.5 ${watching ? "border-accent bg-selected text-accent" : ""}`}
     >
       <IconEye size={15} className={watching ? "text-accent" : "text-secondary"} />
       {watching ? "Watching" : "Watch"}
@@ -645,7 +641,7 @@ function LinkedIssues({ issueKey }: { issueKey: string }) {
         <button
           disabled={!otherKey.trim() || add.isPending}
           onClick={() => add.mutate()}
-          className="shrink-0 rounded-control border border-subtle px-2 py-1 text-xs font-medium text-secondary transition hover:border-strong hover:text-primary disabled:opacity-50"
+          className="o-btn o-btn--secondary o-btn--compact shrink-0"
         >
           Link
         </button>
@@ -930,7 +926,7 @@ function SnoozeControl({
                   onSnooze(new Date(Date.now() + preset.hours * 3600_000).toISOString());
                   setOpen(false);
                 }}
-                className="rounded-full border border-subtle px-2.5 py-1 text-xs text-secondary transition hover:border-strong hover:text-primary disabled:opacity-50"
+                className="o-btn o-btn--secondary o-btn--compact"
               >
                 {preset.label}
               </button>
@@ -953,7 +949,7 @@ function SnoozeControl({
                 setOpen(false);
                 setDate("");
               }}
-              className="shrink-0 rounded-control border border-subtle px-2 py-1 text-xs font-medium text-secondary transition hover:border-strong hover:text-primary disabled:opacity-50"
+              className="o-btn o-btn--secondary o-btn--compact shrink-0"
             >
               Set
             </button>
@@ -1271,6 +1267,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 // out of issue-key linkification.
 const MARKDOWN_PLUGINS = [remarkGfm, remarkIssueKeys, remarkMentions];
 
+/** Fenced code is Omni UI's code block (0.5.0): a sunken panel that scrolls. Module level, so
+ *  react-markdown keeps the same component between renders. */
+function MarkdownPre({ node: _node, ...props }: React.ComponentPropsWithoutRef<"pre"> & { node?: unknown }) {
+  return (
+    <div className="o-code">
+      <pre {...props} />
+    </div>
+  );
+}
+
 /** Keeps in-app links inside the SPA; anything external opens safely in a new tab. */
 function MarkdownLink({ href, children }: { href?: string; children?: ReactNode }) {
   if (href?.startsWith("/")) {
@@ -1334,6 +1340,7 @@ function Markdown({
         components={{
           a: MarkdownLink,
           img: MarkdownImage,
+          pre: MarkdownPre,
           // remark-gfm renders task-list boxes disabled. Live ones are the whole point
           // of a checklist, so the disabled flag is dropped when a handler is present.
           input: (props) =>

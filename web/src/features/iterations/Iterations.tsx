@@ -288,7 +288,7 @@ function IterationRow({
           </span>
           <button
             onClick={() => carry.mutate("")}
-            className="rounded-control border border-subtle bg-surface px-3 py-1 text-xs font-semibold text-primary transition hover:border-accent"
+            className="o-btn o-btn--secondary o-btn--compact"
           >
             Backlog
           </button>
@@ -296,7 +296,7 @@ function IterationRow({
             <button
               key={o.id}
               onClick={() => carry.mutate(o.id)}
-              className="rounded-control border border-subtle bg-surface px-3 py-1 text-xs font-semibold text-primary transition hover:border-accent"
+              className="o-btn o-btn--secondary o-btn--compact"
             >
               {o.name}
             </button>
@@ -382,9 +382,7 @@ function Burndown({ iteration }: { iteration: Iteration }) {
                 key={m}
                 onClick={() => setMetric(m)}
                 aria-pressed={metric === m}
-                className={`rounded-control px-2 py-0.5 font-semibold capitalize transition ${
-                  metric === m ? "bg-accent text-on-accent" : "text-secondary hover:text-primary"
-                }`}
+                className="o-filter-chip capitalize"
               >
                 {m}
               </button>

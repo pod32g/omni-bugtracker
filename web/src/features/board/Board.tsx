@@ -196,9 +196,7 @@ export function Board() {
             <button
               onClick={() => setConfiguring((c) => !c)}
               aria-pressed={configuring}
-              className={`flex h-9 items-center gap-1.5 rounded-control border px-3 text-sm font-medium transition ${
-                configuring ? "border-accent bg-selected text-accent" : "border-subtle text-secondary hover:border-strong hover:text-primary"
-              }`}
+              className={`o-btn o-btn--secondary gap-1.5 ${configuring ? "border-accent bg-selected text-accent" : ""}`}
             >
               <IconGear size={15} />
               Configure
@@ -220,11 +218,7 @@ export function Board() {
               key={value}
               onClick={() => setScope(value)}
               aria-pressed={scope === value}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                scope === value
-                  ? "border-accent bg-selected text-accent"
-                  : "border-subtle text-secondary hover:border-strong hover:text-primary"
-              }`}
+              className="o-filter-chip"
             >
               {label}
             </button>
@@ -559,11 +553,7 @@ function ColumnConfigRow({
               key={s}
               onClick={() => toggleStatus(s)}
               aria-pressed={active}
-              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] transition ${
-                active
-                  ? "border-accent bg-selected text-accent"
-                  : "border-subtle text-tertiary hover:border-strong"
-              }`}
+              className="o-filter-chip font-mono"
             >
               {s}
             </button>
@@ -586,7 +576,7 @@ function ColumnConfigRow({
         disabled={isFirst}
         onClick={() => onPatch({ position: column.position - 1 })}
         aria-label="Move column left"
-        className="rounded-control border border-subtle px-2 py-1 text-xs text-secondary transition hover:border-strong disabled:opacity-30"
+        className="o-btn o-btn--secondary o-btn--compact"
       >
         ←
       </button>
@@ -594,13 +584,13 @@ function ColumnConfigRow({
         disabled={isLast}
         onClick={() => onPatch({ position: column.position + 1 })}
         aria-label="Move column right"
-        className="rounded-control border border-subtle px-2 py-1 text-xs text-secondary transition hover:border-strong disabled:opacity-30"
+        className="o-btn o-btn--secondary o-btn--compact"
       >
         →
       </button>
       <button
         onClick={onDelete}
-        className="rounded-control border border-subtle px-2 py-1 text-xs text-secondary transition hover:border-strong hover:text-primary"
+        className="o-btn o-btn--secondary o-btn--compact"
       >
         ✕
       </button>
