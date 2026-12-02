@@ -244,7 +244,7 @@ export function IssueDetail() {
                     if (await confirmDialog(`Delete ${i.key}? This removes it from lists (soft delete).`, { confirmLabel: "Delete issue" })) del.mutate();
                   }}
                   disabled={del.isPending}
-                  className="o-menu__item"
+                  className="o-menu__item text-destructive"
                 >
                   {del.isPending ? "Deleting…" : "Delete issue"}
                 </button>
@@ -611,7 +611,7 @@ function LinkedIssues({ issueKey }: { issueKey: string }) {
           <button
             onClick={() => del.mutate(rel.id)}
             aria-label="Remove link"
-            className="shrink-0 text-xs text-tertiary opacity-0 transition hover:text-critical group-hover:opacity-100"
+            className="shrink-0 text-xs text-tertiary opacity-0 transition hover:text-destructive group-hover:opacity-100"
           >
             ✕
           </button>
@@ -1109,7 +1109,7 @@ function CommentCard({
               onClick={async () => {
                 if (await confirmDialog("Delete this comment?", { confirmLabel: "Delete comment" })) del.mutate();
               }}
-              className="opacity-0 transition hover:text-critical group-hover:opacity-100"
+              className="opacity-0 transition hover:text-destructive group-hover:opacity-100"
             >
               Delete
             </button>
@@ -1237,7 +1237,7 @@ function AttachmentsSection({ issueKey, items }: { issueKey: string; items: impo
             onClick={async () => {
               if (await confirmDialog(`Delete ${a.filename}?`, { confirmLabel: "Delete attachment" })) del.mutate(a.id);
             }}
-            className="shrink-0 text-xs text-tertiary transition hover:text-critical"
+            className="shrink-0 text-xs text-tertiary transition hover:text-destructive"
             aria-label={`Delete ${a.filename}`}
           >
             ✕
@@ -1446,7 +1446,7 @@ function DueControl({
         {dueAt && (
           <button
             onClick={() => onChange("")}
-            className="text-xs font-semibold text-secondary transition hover:text-critical"
+            className="text-xs font-semibold text-secondary transition hover:text-primary"
           >
             Clear
           </button>
@@ -1637,7 +1637,7 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
                 onEstimate("");
                 setEditing(false);
               }}
-              className="text-xs font-semibold text-secondary transition hover:text-critical"
+              className="text-xs font-semibold text-secondary transition hover:text-primary"
             >
               Clear
             </button>
@@ -1710,7 +1710,8 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
               <button
                 onClick={() => removeEntry.mutate(e.id)}
                 title="Delete this entry"
-                className="shrink-0 text-tertiary opacity-0 transition hover:text-critical group-hover:opacity-100"
+                aria-label="Delete this time entry"
+                className="shrink-0 text-tertiary opacity-0 transition hover:text-destructive group-hover:opacity-100"
               >
                 ×
               </button>

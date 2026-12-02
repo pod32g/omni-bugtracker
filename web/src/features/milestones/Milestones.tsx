@@ -166,7 +166,7 @@ function MilestoneCard({
             </button>
             <button
               onClick={onDelete}
-              className="o-btn o-btn--secondary shrink-0"
+              className="o-btn o-btn--secondary shrink-0 text-destructive"
             >
               Delete
             </button>

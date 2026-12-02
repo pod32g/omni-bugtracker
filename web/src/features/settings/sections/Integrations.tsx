@@ -153,7 +153,7 @@ function InboundRow({ it }: { it: InboundIntegration }) {
               if (await confirmDialog(`Revert ${it.source} to config.yaml? Any secret set here is dropped.`, { confirmLabel: "Revert to config" }))
                 save.mutate({ reset: true });
             }}
-            className={quietButtonClass}
+            className={`${quietButtonClass} text-destructive`}
             title="Drop the overrides and fall back to config.yaml"
           >
             Revert to config

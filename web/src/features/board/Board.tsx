@@ -508,7 +508,7 @@ function BoardConfigPanel({ board, projectKey }: { board: BoardConfig; projectKe
           </button>
         </div>
       </div>
-      {err && <p className="text-sm text-critical">{(err as Error).message}</p>}
+      {err && <Notice status="critical">{(err as Error).message}</Notice>}
     </div>
   );
 }
@@ -591,7 +591,8 @@ function ColumnConfigRow({
       </button>
       <button
         onClick={onDelete}
-        className="o-btn o-btn--secondary o-btn--compact"
+        aria-label={`Delete column ${column.name}`}
+        className="o-btn o-btn--secondary o-btn--compact text-destructive"
       >
         ✕
       </button>

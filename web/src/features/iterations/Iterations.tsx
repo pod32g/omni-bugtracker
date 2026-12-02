@@ -256,7 +256,7 @@ function IterationRow({
               onClick={async () => {
                 if (await confirmDialog(`Delete ${it.name}? Its issues return to the backlog.`, { confirmLabel: "Delete iteration" })) del.mutate();
               }}
-              className="text-secondary transition hover:text-critical"
+              className="text-destructive transition hover:underline"
             >
               Delete
             </button>

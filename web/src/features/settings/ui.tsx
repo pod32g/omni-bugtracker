@@ -21,11 +21,11 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section className={`o-card ${tone === "critical" ? "border-critical" : ""}`}>
+    <section className={`o-card ${tone === "critical" ? "border-destructive" : ""}`}>
       {(title || description || actions) && (
         <header className="o-card__header flex-wrap">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {title && <h2 className={`o-card__title ${tone === "critical" ? "text-critical" : ""}`}>{title}</h2>}
+            {title && <h2 className={`o-card__title ${tone === "critical" ? "text-destructive" : ""}`}>{title}</h2>}
             {description && <p className="m-0 text-sm leading-relaxed text-secondary">{description}</p>}
           </div>
           {actions}
@@ -44,10 +44,10 @@ export const primaryButtonClass = "o-btn o-btn--primary";
 export const quietButtonClass = "o-btn o-btn--quiet shrink-0";
 
 /**
- * The button that opens a delete confirm. Omni UI keeps the destructive fill for the
- * confirming button inside a dialog; on the page it is a quiet button with the verb.
+ * The button that opens a delete confirm: a quiet button in the destructive colour.
+ * The destructive fill is the confirming button inside the confirm (button.md).
  */
-export const dangerButtonClass = "o-btn o-btn--quiet shrink-0";
+export const dangerButtonClass = "o-btn o-btn--quiet shrink-0 text-destructive";
 
 export const fieldLabelClass = "o-field__label mb-1.5 block";
 

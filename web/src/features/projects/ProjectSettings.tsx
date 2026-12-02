@@ -177,8 +177,8 @@ export function ProjectSettings() {
         <MembersSection projectKey={key} canManage={canManage} />
 
         {canManage && (
-          <section className="flex flex-col gap-5 rounded-card border border-critical bg-surface p-6">
-            <h2 className="text-base font-semibold text-critical">Danger zone</h2>
+          <section className="o-card flex flex-col gap-5 border-destructive p-6">
+            <h2 className="text-base font-semibold text-destructive">Danger zone</h2>
 
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold text-primary">Change project key</h3>
@@ -208,7 +208,7 @@ export function ProjectSettings() {
                     const nk = newKey.trim();
                     if (await confirmDialog(`Rename ${key} → ${nk}? Every issue key becomes ${nk}-<n>.`, { confirmLabel: "Rename key" })) rename.mutate();
                   }}
-                  className="o-btn o-btn--secondary"
+                  className="o-btn o-btn--secondary border-destructive text-destructive"
                 >
                   {rename.isPending ? "Renaming…" : "Change key"}
                 </button>
@@ -229,7 +229,7 @@ export function ProjectSettings() {
                     if (await confirmDialog(`Archive ${key} — “${project.data?.name}”? It disappears from the project picker.`, { confirmLabel: "Archive project" }))
                       archive.mutate();
                   }}
-                  className="o-btn o-btn--secondary"
+                  className="o-btn o-btn--secondary border-destructive text-destructive"
                 >
                   {archive.isPending ? "Archiving…" : "Archive project"}
                 </button>
@@ -521,7 +521,7 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
                   onClick={async () => {
                     if (await confirmDialog(`Delete the ${t.name} template?`, { confirmLabel: "Delete template" })) del.mutate(t.id);
                   }}
-                  className="text-secondary transition hover:text-critical"
+                  className="text-destructive transition hover:underline"
                 >
                   Delete
                 </button>
@@ -754,7 +754,7 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
                     if (await confirmDialog(`Delete “${d.label}”? Every value stored for it is removed.`, { confirmLabel: "Delete field" }))
                       del.mutate(d.id);
                   }}
-                  className="text-secondary transition hover:text-critical"
+                  className="text-destructive transition hover:underline"
                 >
                   Delete
                 </button>
@@ -935,7 +935,7 @@ function SLASection({ projectKey, canManage }: { projectKey: string; canManage: 
                     if (await confirmDialog("Delete this SLA policy? Issues it governs stop being measured.", { confirmLabel: "Delete policy" }))
                       del.mutate(p.id);
                   }}
-                  className="text-xs font-semibold text-secondary transition hover:text-critical"
+                  className="text-xs font-semibold text-destructive transition hover:underline"
                 >
                   Delete
                 </button>
@@ -1108,7 +1108,7 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
                   if (await confirmDialog(`Remove ${m.user.display_name || m.user.email} from ${projectKey}?`, { confirmLabel: "Remove member" }))
                     remove.mutate(m.user.id);
                 }}
-                className="o-btn o-btn--secondary shrink-0"
+                className="o-btn o-btn--secondary shrink-0 text-destructive"
               >
                 Remove
               </button>
@@ -1171,7 +1171,7 @@ function ComponentRow({
       {canManage && (
         <button
           onClick={onDelete}
-          className="o-btn o-btn--secondary shrink-0"
+          className="o-btn o-btn--secondary shrink-0 text-destructive"
         >
           Delete
         </button>

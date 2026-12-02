@@ -135,7 +135,7 @@ export function TokensSection() {
                 if (await confirmDialog(`Revoke "${t.name}"? Any client using it stops working immediately.`, { confirmLabel: "Revoke token" }))
                   revoke.mutate(t.id);
               }}
-              className="o-btn o-btn--secondary shrink-0"
+              className="o-btn o-btn--secondary shrink-0 text-destructive"
             >
               Revoke
             </button>
