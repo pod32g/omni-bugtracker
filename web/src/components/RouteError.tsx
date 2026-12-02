@@ -15,30 +15,27 @@ export function RouteError() {
     error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error";
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col items-start gap-4 px-4 py-16 md:px-9">
-      <h1 className="font-mono text-sm font-semibold uppercase tracking-caps text-critical">
-        This page hit an error
-      </h1>
-      <p className="text-sm text-graphite">
-        The rest of the tracker is still working — go back, or reload to try this page again.
-      </p>
-      <pre className="w-full overflow-x-auto rounded border border-hairline bg-paper-sunk p-3 font-mono text-xs text-graphite">
-        {message}
-      </pre>
-      <div className="flex gap-2">
-        <Link
-          to="/"
-          className="rounded border border-hairline px-3 py-1.5 text-sm font-medium hover:bg-paper-sunk"
-        >
-          Go to dashboard
-        </Link>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="rounded border border-hairline px-3 py-1.5 text-sm font-medium hover:bg-paper-sunk"
-        >
-          Reload
-        </button>
+    <div className="px-4 py-16 md:px-9">
+      <div className="o-state o-state--error mx-auto" role="alert">
+        <span className="o-state__glyph" aria-hidden="true">
+          ■
+        </span>
+        <h1 className="o-state__title">This page hit an error</h1>
+        <p className="o-state__body">The rest of the tracker is still working — go back, or reload to try this page again.</p>
+        <div className="o-state__actions">
+          <Link to="/" className="o-btn o-btn--secondary">
+            Go to dashboard
+          </Link>
+          <button type="button" onClick={() => window.location.reload()} className="o-btn o-btn--quiet">
+            Reload
+          </button>
+        </div>
+        <details className="o-disclosure o-disclosure--plain">
+          <summary>Show details</summary>
+          <div className="o-disclosure__body">
+            <pre className="o-caption m-0 whitespace-pre-wrap break-words">{message}</pre>
+          </div>
+        </details>
       </div>
     </div>
   );

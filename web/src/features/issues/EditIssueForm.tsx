@@ -12,6 +12,7 @@ import {
 } from "../../lib/api";
 import { issueKeys } from "../../lib/queryKeys";
 import { AssigneeSelect, ComponentsSelect, Field, LabelsInput, Modal, Select, TextInput, Textarea } from "./formFields";
+import { Notice } from "../../components/omni";
 
 const TYPES: IssueType[] = ["bug", "task", "feature", "improvement"];
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
@@ -140,14 +141,14 @@ export function EditIssueForm({ issue, onClose }: { issue: Issue; onClose: () =>
         </div>
       )}
 
-      {save.isError && <p className="mt-3 text-sm text-critical">{(save.error as Error).message}</p>}
+      {save.isError && <Notice status="critical" className="mt-3">{(save.error as Error).message}</Notice>}
 
       <div className="mt-5 flex justify-end gap-2">
-        <button onClick={onClose} className="rounded-md px-4 py-2 text-sm text-graphite hover:text-ink">Cancel</button>
+        <button onClick={onClose} className="o-btn o-btn--secondary">Cancel</button>
         <button
           disabled={!form.title.trim() || save.isPending}
           onClick={() => save.mutate()}
-          className="rounded-md bg-blueprint px-4 py-2 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary"
         >
           {save.isPending ? "Saving…" : "Save changes"}
         </button>

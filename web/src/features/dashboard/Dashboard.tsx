@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
-import { api, type DashboardOverview, type Issue } from "../../lib/api";
+import { api, type DashboardOverview, type Issue, type IssueStatus } from "../../lib/api";
 import { useProject } from "../../lib/project";
 import { issueKeys } from "../../lib/queryKeys";
 import { describeActivity, timeAgo } from "../../lib/activity";
 import { formatMinutes } from "../../lib/duration";
-import { Avatar, PriorityText, StatusDot, StatusPill } from "../../components/Badges";
+import { Avatar, issueStatus, PriorityText, StatusDot, statusLabel, StatusPill } from "../../components/Badges";
+import { StatusDot as OmniDot, type Status } from "../../components/omni";
 
 const empty: DashboardOverview = {
   open_issues: 0,
@@ -28,21 +29,23 @@ const BAR_ROWS = 8;
 
 const STATUS_ORDER = ["open", "in_progress", "blocked", "ready_for_review", "resolved", "closed", "reopened"];
 
-const barColor: Record<string, string> = {
-  open: "bg-blueprint",
-  in_progress: "bg-high",
-  blocked: "bg-critical",
-  ready_for_review: "bg-blueprint",
-  resolved: "bg-resolved",
-  closed: "bg-graphite-soft",
-  reopened: "bg-blueprint",
+// The status breakdown takes each status's own colour (status-tag.md); the label beside
+// each bar carries the glyph and the word.
+const statusBar: Record<Status, string> = {
+  critical: "bg-critical",
+  warning: "bg-warning",
+  ok: "bg-ok",
+  info: "bg-info",
+  neutral: "bg-neutral",
 };
+const barColor = (status: string) => statusBar[issueStatus[status as IssueStatus] ?? "neutral"];
 
+// A decorative mark beside each activity line; the verb is in the sentence. Red is for
+// critical only, so a new issue is info rather than the old red.
 function activityDot(verb: string): string {
-  if (verb.startsWith("comment")) return "bg-blueprint";
-  if (verb.includes("resolved") || verb.includes("closed")) return "bg-resolved";
-  if (verb.includes("created")) return "bg-critical";
-  return "bg-high";
+  if (verb.includes("resolved") || verb.includes("closed")) return "bg-ok";
+  if (verb.includes("created")) return "bg-info";
+  return "bg-neutral";
 }
 
 export function Dashboard() {
@@ -60,10 +63,10 @@ export function Dashboard() {
   return (
     <div>
       {/* Topbar */}
-      <div className="sticky top-0 z-10 flex items-end justify-between border-b border-hairline bg-paper/80 px-4 md:px-9 pb-5 pt-7 backdrop-blur">
+      <div className="sticky top-0 z-10 flex items-end justify-between border-b border-subtle bg-surface px-4 md:px-9 pb-5 pt-7 backdrop-blur">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[30px] font-bold leading-none tracking-[-0.02em] text-ink">Dashboard</h1>
-          <p className="font-mono text-xs uppercase tracking-[0.06em] text-graphite">
+          <h1 className="o-page-header__title">Dashboard</h1>
+          <p className="o-page-header__lead text-sm">
             {isLoading
               ? "Loading…"
               : isError
@@ -76,12 +79,22 @@ export function Dashboard() {
 
       <div className="flex max-w-6xl flex-col gap-4 px-4 md:px-9 py-8">
         {/* KPIs */}
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <Kpi label="Open Issues" value={String(data.open_issues)} foot={<span className="text-graphite">{data.critical_issues} critical open</span>} />
-          <Kpi label="Critical · Open" value={String(data.critical_issues)} tone="critical" foot={<span className="text-critical">{data.critical_issues > 0 ? "needs triage" : "all clear"}</span>} />
-          <Kpi label="Avg Resolution" value={hours(data.avg_resolution_hours)} foot={<span className="text-graphite">mean time to resolve</span>} />
-          <Kpi label="MTTR · 30d" value={hours(data.mttr_hours)} foot={<span className="text-graphite">regression rate {pct(data.regression_rate)}</span>} />
-        </div>
+        <dl className="o-stats">
+          <Kpi label="Open issues" value={String(data.open_issues)} foot={`${data.critical_issues} critical open`} />
+          <Kpi
+            label="Critical · open"
+            value={String(data.critical_issues)}
+            foot={
+              data.critical_issues > 0 ? (
+                <OmniDot status="critical">needs triage</OmniDot>
+              ) : (
+                <OmniDot status="ok">all clear</OmniDot>
+              )
+            }
+          />
+          <Kpi label="Avg resolution" value={hours(data.avg_resolution_hours)} foot="mean time to resolve" />
+          <Kpi label="MTTR · 30d" value={hours(data.mttr_hours)} foot={`regression rate ${pct(data.regression_rate)}`} />
+        </dl>
 
         <CommitmentsBand data={data} />
 
@@ -108,9 +121,11 @@ export function Dashboard() {
           <Card title="Issues by status">
             <BarList
               entries={orderedEntries(data.issues_by_status, STATUS_ORDER)}
-              renderLabel={(k) => <span className="capitalize">{k.replace(/_/g, " ")}</span>}
-              color={(k) => barColor[k] ?? "bg-blueprint"}
-              labelWidth="w-24"
+              renderLabel={(k) =>
+                k in statusLabel ? <StatusDot status={k as IssueStatus} className="text-sm" /> : <span className="capitalize">{k.replace(/_/g, " ")}</span>
+              }
+              color={barColor}
+              labelWidth="w-28"
             />
           </Card>
 
@@ -124,10 +139,10 @@ export function Dashboard() {
                 renderLabel={(name) => (
                   <span className="flex items-center gap-2.5">
                     <Avatar user={{ id: name, email: name, display_name: name }} size={24} />
-                    <span className="w-16 truncate text-ink">{name}</span>
+                    <span className="w-16 truncate text-primary">{name}</span>
                   </span>
                 )}
-                color={() => "bg-blueprint"}
+                color={() => "bg-series-1"}
               />
             </Card>
           )}
@@ -142,10 +157,10 @@ export function Dashboard() {
                 renderLabel={(name) => (
                   <span className="flex items-center gap-2.5">
                     <Avatar user={{ id: name, email: name, display_name: name }} size={24} />
-                    <span className="w-16 truncate text-ink">{name}</span>
+                    <span className="w-16 truncate text-primary">{name}</span>
                   </span>
                 )}
-                color={() => "bg-medium"}
+                color={() => "bg-series-1"}
                 formatValue={formatMinutes}
               />
             </Card>
@@ -153,7 +168,7 @@ export function Dashboard() {
 
           {components.length > 0 && (
             <Card title="Issues by component">
-              <BarList entries={components} renderLabel={(k) => <span className="capitalize">{k}</span>} color={() => "bg-medium"} labelWidth="w-28" />
+              <BarList entries={components} renderLabel={(k) => <span className="capitalize">{k}</span>} color={() => "bg-series-1"} labelWidth="w-28" />
             </Card>
           )}
 
@@ -166,24 +181,24 @@ export function Dashboard() {
             className="lg:col-span-2 xl:col-span-1 xl:col-start-3 xl:row-start-1 xl:row-span-3"
           >
             {data.recent_activity.length === 0 ? (
-              <p className="text-sm text-graphite-soft">No activity yet.</p>
+              <p className="text-sm text-tertiary">No activity yet.</p>
             ) : (
               <ul className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto xl:max-h-[360px]">
                 {data.recent_activity.map((a) => (
                   <li key={a.id} className="flex items-center gap-3">
-                    <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${activityDot(a.verb)}`} />
-                    <span className="grow text-sm text-graphite">
-                      <span className="text-ink">{a.actor?.display_name ?? "system"}</span> {describeActivity(a)}
+                    <span aria-hidden="true" className={`h-[7px] w-[7px] shrink-0 rounded-full ${activityDot(a.verb)}`} />
+                    <span className="grow text-sm text-secondary">
+                      <span className="text-primary">{a.actor?.display_name ?? "system"}</span> {describeActivity(a)}
                       {a.issue_key && (
                         <>
                           {" "}
-                          <Link to={`/issues/${a.issue_key}`} className="font-mono text-blueprint hover:underline">
+                          <Link to={`/issues/${a.issue_key}`} className="font-mono text-accent hover:underline">
                             {a.issue_key}
                           </Link>
                         </>
                       )}
                     </span>
-                    <span className="shrink-0 font-mono text-xs text-graphite-soft">
+                    <span className="shrink-0 font-mono text-xs text-tertiary">
                       {timeAgo(a.occurred_at).replace(" ago", "")}
                     </span>
                   </li>
@@ -227,19 +242,19 @@ function IssueGadget({
       action={{ label: "View all", to: `/issues?filter=${encodeURIComponent(filter)}` }}
     >
       {issues.isLoading ? (
-        <p className="text-sm text-graphite-soft">Loading…</p>
+        <p className="text-sm text-tertiary">Loading…</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-graphite-soft">{emptyText}</p>
+        <p className="text-sm text-tertiary">{emptyText}</p>
       ) : (
         <ul className="-my-1 flex flex-col">
           {items.map((i: Issue) => (
             <li key={i.id}>
               <Link
                 to={`/issues/${i.key}`}
-                className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition hover:bg-panel/60"
+                className="-mx-2 flex items-center gap-3 rounded-control px-2 py-2 transition hover:bg-hover"
               >
-                <span className="w-[70px] shrink-0 font-mono text-sm font-medium text-blueprint">{i.key}</span>
-                <span className="grow truncate text-sm text-ink">{i.title}</span>
+                <span className="w-[70px] shrink-0 font-mono text-sm font-medium text-accent">{i.key}</span>
+                <span className="grow truncate text-sm text-primary">{i.title}</span>
                 <span className="hidden shrink-0 sm:block">
                   <PriorityText priority={i.priority} />
                 </span>
@@ -257,7 +272,7 @@ function IssueGadget({
             </li>
           ))}
           {total > GADGET_ROWS && (
-            <li className="px-2 pt-2 font-mono text-xs text-graphite-soft">+{total - GADGET_ROWS} more</li>
+            <li className="px-2 pt-2 font-mono text-xs text-tertiary">+{total - GADGET_ROWS} more</li>
           )}
         </ul>
       )}
@@ -285,41 +300,31 @@ function CommitmentsBand({ data }: { data: DashboardOverview }) {
   ].filter((c) => c.count > 0);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-critical-border bg-critical-soft px-5 py-4">
-      <span className="font-mono text-[10px] font-medium uppercase tracking-caps text-critical">
-        Commitments
-      </span>
+    <div className="o-card flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 flex-row">
+      <span className="text-sm font-semibold text-secondary">Commitments</span>
       {cells.map((c) => (
         <Link
           key={c.label}
           to={`/issues?filter=${encodeURIComponent(c.filter)}`}
           className="flex items-baseline gap-2 transition hover:opacity-80"
         >
-          <span
-            className={`text-2xl font-bold leading-none ${
-              c.tone === "critical" ? "text-critical" : "text-high"
-            }`}
-          >
-            {c.count}
-          </span>
-          <span className="text-sm font-medium text-ink">{c.label}</span>
+          <span className="text-2xl font-bold leading-none text-primary tabular-nums">{c.count}</span>
+          <OmniDot status={c.tone === "critical" ? "critical" : "warning"} className="text-sm font-medium">
+            {c.label}
+          </OmniDot>
         </Link>
       ))}
     </div>
   );
 }
 
-function Kpi({ label, value, foot, tone }: { label: string; value: string; foot?: ReactNode; tone?: "critical" }) {
-  const critical = tone === "critical";
+/** A KPI is an Omni UI stat tile. The value is never coloured; a status goes in the meta line. */
+function Kpi({ label, value, foot }: { label: string; value: string; foot?: ReactNode }) {
   return (
-    <div className={`flex flex-col gap-3.5 rounded-lg border p-5 ${critical ? "border-critical-border bg-critical-soft" : "border-hairline bg-paper"}`}>
-      <span className={`font-mono text-[10px] font-medium uppercase tracking-caps ${critical ? "text-critical" : "text-graphite-soft"}`}>
-        {label}
-      </span>
-      <span className={`text-[42px] font-bold leading-[0.9] tracking-[-0.02em] ${critical ? "text-critical" : "text-ink"}`}>
-        {value}
-      </span>
-      {foot && <span className="font-mono text-xs">{foot}</span>}
+    <div className="o-stat">
+      <dt className="o-stat__label">{label}</dt>
+      <dd className="o-stat__value">{value}</dd>
+      {foot && <dd className="o-stat__meta">{foot}</dd>}
     </div>
   );
 }
@@ -338,20 +343,20 @@ function Card({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-col gap-4 rounded-lg border border-hairline bg-paper p-5 ${className ?? ""}`}>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-ink">
+    <section className={`o-card ${className ?? ""}`}>
+      <header className="o-card__header">
+        <h2 className="o-card__title">
           {title}
-          {count != null && <span className="ml-2 font-mono text-xs font-normal text-graphite-soft">{count}</span>}
+          {count != null && <span className="ml-2 font-mono text-xs font-normal text-secondary">{count}</span>}
         </h2>
         {action && (
-          <Link to={action.to} className="shrink-0 text-xs font-medium text-blueprint hover:underline">
+          <Link to={action.to} className="shrink-0 text-sm font-medium">
             {action.label}
           </Link>
         )}
-      </div>
-      {children}
-    </div>
+      </header>
+      <div className="o-card__body min-h-0 flex-1">{children}</div>
+    </section>
   );
 }
 
@@ -372,7 +377,7 @@ function BarList({
   /** Rows before the tail collapses into a "+N more" line. */
   maxRows?: number;
 }) {
-  if (entries.length === 0) return <p className="text-sm text-graphite-soft">No data yet.</p>;
+  if (entries.length === 0) return <p className="text-sm text-tertiary">No data yet.</p>;
   // Scaled to the peak across *every* entry, not just the visible ones, so hiding the
   // tail never silently rescales the bars that stay.
   const peak = Math.max(...entries.map(([, v]) => v), 1);
@@ -382,18 +387,18 @@ function BarList({
     <div className="flex flex-col gap-3">
       {shown.map(([key, value]) => (
         <div key={key} className="flex items-center gap-3.5">
-          <span className={`shrink-0 text-sm text-graphite ${labelWidth ?? ""}`}>{renderLabel(key)}</span>
-          <div className="h-2 grow overflow-hidden rounded-[4px] bg-panel">
+          <span className={`shrink-0 text-sm text-secondary ${labelWidth ?? ""}`}>{renderLabel(key)}</span>
+          <div className="h-2 grow overflow-hidden rounded-[4px] bg-sunken">
             <div className={`h-full rounded-[4px] ${color(key)}`} style={{ width: `${Math.round((value / peak) * 100)}%` }} />
           </div>
-          <span className="w-10 shrink-0 text-right font-mono text-sm font-semibold text-ink">
+          <span className="w-10 shrink-0 text-right font-mono text-sm font-semibold text-primary">
             {formatValue ? formatValue(value) : value}
           </span>
         </div>
       ))}
       {/* Never a silent truncation: a card that quietly drops half a project's
           components reads as though those components have no issues. */}
-      {hidden > 0 && <p className="font-mono text-xs text-graphite-soft">+{hidden} more not shown</p>}
+      {hidden > 0 && <p className="font-mono text-xs text-tertiary">+{hidden} more not shown</p>}
     </div>
   );
 }
@@ -408,14 +413,14 @@ function sortedEntries(data: Record<string, number>): [string, number][] {
 
 function RangeControl() {
   return (
-    <div className="flex items-center gap-0.5 rounded-md border border-hairline bg-panel p-0.5">
+    <div className="flex items-center gap-0.5 rounded-control border border-subtle bg-sunken p-0.5">
       {["7d", "30d", "90d"].map((r) =>
         r === "30d" ? (
-          <span key={r} className="rounded-[7px] border border-hairline bg-paper px-3 py-1.5 text-sm font-semibold text-ink">
+          <span key={r} className="rounded-[7px] border border-subtle bg-surface px-3 py-1.5 text-sm font-semibold text-primary">
             {r}
           </span>
         ) : (
-          <span key={r} title="Range selection coming soon" className="cursor-default rounded-[7px] px-3 py-1.5 text-sm text-graphite/60">
+          <span key={r} title="Range selection coming soon" className="cursor-default rounded-[7px] px-3 py-1.5 text-sm text-tertiary">
             {r}
           </span>
         ),

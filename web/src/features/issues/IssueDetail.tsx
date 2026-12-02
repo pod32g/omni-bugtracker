@@ -36,12 +36,14 @@ import {
   SLAPill,
   StatusPill,
   statusLabel,
-  statusTone,
+  issueStatus,
+  StatusDot,
 } from "../../components/Badges";
 import { IconBranch, IconChevronDown, IconCommit, IconEye, IconKebab, IconMilestone, IconPencil } from "../../components/icons";
 import { EditIssueForm } from "./EditIssueForm";
 import { ComponentsSelect } from "./formFields";
 import { CustomFieldsPanel } from "./CustomFields";
+import { Notice, StatusDot as OmniDot, StatusTag } from "../../components/omni";
 
 const COMMENT_PAGE_SIZE = 50;
 const ACTIVITY_PAGE_SIZE = 50;
@@ -176,9 +178,11 @@ export function IssueDetail() {
     },
   });
 
-  if (issue.isLoading) return <div className="px-4 md:px-9 py-10 text-sm text-graphite">Loading…</div>;
+  if (issue.isLoading) return <div className="px-4 md:px-9 py-10 text-sm text-secondary">Loading…</div>;
   if (issue.isError || !issue.data)
-    return <div className="px-4 md:px-9 py-10 text-sm text-critical">{(issue.error as Error)?.message ?? "Not found"}</div>;
+    return <div className="px-4 md:px-9 py-10">
+          <Notice status="critical" inline={false}>{(issue.error as Error)?.message ?? "Not found"}</Notice>
+        </div>;
 
   const i = issue.data;
   const commentItems = comments.data?.pages.flatMap((p) => p.items) ?? [];
@@ -190,28 +194,28 @@ export function IssueDetail() {
   return (
     <div>
       {/* Topbar */}
-      <div className="sticky top-0 z-10 flex h-[60px] items-center justify-between gap-2 border-b border-hairline bg-paper/80 px-4 backdrop-blur md:px-8">
+      <div className="sticky top-0 z-10 flex h-[60px] items-center justify-between gap-2 border-b border-subtle bg-surface px-4 backdrop-blur md:px-8">
         <div className="flex min-w-0 items-center gap-2.5 text-sm">
-          <Link to="/issues" className="shrink-0 text-graphite transition hover:text-ink">
+          <Link to="/issues" className="shrink-0 text-secondary transition hover:text-primary">
             Issues
           </Link>
           {/* The key is already the page heading below; on a phone the breadcrumb is
               costing room the actions need. */}
-          <span className="hidden text-graphite-soft sm:inline">›</span>
-          <span className="hidden font-mono font-medium text-blueprint sm:inline">{i.key}</span>
+          <span className="hidden text-tertiary sm:inline">›</span>
+          <span className="hidden font-mono font-medium text-accent sm:inline">{i.key}</span>
         </div>
         <div className="relative flex shrink-0 items-center gap-2 md:gap-2.5">
           <WatchButton issueKey={issueKey} />
           <button
             onClick={() => setEditing(true)}
-            className="flex h-[34px] items-center gap-1.5 rounded-md border border-hairline px-3.5 text-sm font-semibold text-ink transition hover:border-graphite"
+            className="o-btn o-btn--secondary gap-1.5"
           >
-            <IconPencil size={14} className="text-graphite" />
+            <IconPencil size={14} className="text-secondary" />
             Edit
           </button>
           <button
             onClick={() => setMenuOpen((s) => !s)}
-            className="grid h-[34px] w-[34px] place-items-center rounded-md border border-hairline text-graphite transition hover:border-graphite hover:text-ink"
+            className="o-btn o-btn--secondary o-btn--icon"
             aria-label="More actions"
           >
             <IconKebab size={16} />
@@ -219,14 +223,14 @@ export function IssueDetail() {
           {menuOpen && (
             <>
               <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 top-[38px] z-20 w-44 rounded-md border border-hairline bg-paper py-1 shadow-lg shadow-ink/5">
+              <div className="absolute right-0 top-[38px] z-20 w-44 rounded-control border border-subtle bg-surface py-1 shadow-popover">
                 <button
                   onClick={() => {
                     setMenuOpen(false);
                     archive.mutate(!i.archived_at);
                   }}
                   disabled={archive.isPending}
-                  className="block w-full px-3 py-2 text-left text-sm text-ink transition hover:bg-panel disabled:opacity-50"
+                  className="block w-full px-3 py-2 text-left text-sm text-primary transition hover:bg-hover disabled:opacity-50"
                 >
                   {i.archived_at ? "Unarchive issue" : "Archive issue"}
                 </button>
@@ -236,7 +240,7 @@ export function IssueDetail() {
                     if (window.confirm(`Delete ${i.key}? This removes it from lists (soft delete).`)) del.mutate();
                   }}
                   disabled={del.isPending}
-                  className="block w-full px-3 py-2 text-left text-sm text-critical transition hover:bg-critical-soft disabled:opacity-50"
+                  className="block w-full px-3 py-2 text-left text-sm text-primary transition hover:bg-hover disabled:opacity-50"
                 >
                   {del.isPending ? "Deleting…" : "Delete issue"}
                 </button>
@@ -258,19 +262,19 @@ export function IssueDetail() {
             <div className="flex flex-wrap items-center gap-2.5">
               <SeverityPill severity={i.severity} />
               <StatusPill status={i.status} />
-              <span className="rounded-sm border border-hairline bg-panel px-2.5 py-1 font-mono text-xs font-semibold text-ink">
+              <span className="rounded-sm border border-subtle bg-sunken px-2.5 py-1 font-mono text-xs font-semibold text-primary">
                 {i.priority.toUpperCase()}
               </span>
               {i.archived_at && (
-                <span className="rounded-sm border border-hairline bg-panel px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-caps text-graphite">
+                <span className="text-caption rounded-sm border border-subtle bg-sunken px-2.5 py-1 font-semibold text-secondary">
                   Archived
                 </span>
               )}
             </div>
-            <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink">{i.title}</h1>
+            <h1 className="o-page-header__title">{i.title}</h1>
             <div className="flex items-center gap-2">
               <Avatar user={i.reporter} size={22} />
-              <p className="text-sm text-graphite">
+              <p className="text-sm text-secondary">
                 {i.reporter?.display_name ?? i.reporter?.email ?? "Someone"} opened this · {timeAgo(i.created_at)} · #
                 {i.number}
               </p>
@@ -306,20 +310,20 @@ export function IssueDetail() {
 
           {i.environment_md && (
             <Section title="Environment">
-              <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-terminal px-4 py-3.5 font-mono text-sm leading-[1.6] text-terminal-ink">
+              <pre className="overflow-x-auto whitespace-pre-wrap rounded-control bg-inverse px-4 py-3.5 font-mono text-sm leading-[1.6] text-inverse">
                 {i.environment_md}
               </pre>
             </Section>
           )}
 
           {/* Comments */}
-          <div className="flex flex-col gap-4 border-t border-hairline pt-6">
+          <div className="flex flex-col gap-4 border-t border-subtle pt-6">
             <MicroLabel>Comments</MicroLabel>
             {comments.hasNextPage && (
               <button
                 onClick={() => comments.fetchNextPage()}
                 disabled={comments.isFetchingNextPage}
-                className="self-start text-sm font-semibold text-blueprint transition hover:opacity-80 disabled:opacity-50"
+                className="self-start text-sm font-semibold text-accent transition hover:opacity-80 disabled:opacity-50"
               >
                 {comments.isFetchingNextPage
                   ? "Loading…"
@@ -336,7 +340,7 @@ export function IssueDetail() {
               />
             ))}
             {addComment.isError && (
-              <p className="text-sm text-critical">{(addComment.error as Error).message}</p>
+              <Notice status="critical">{(addComment.error as Error).message}</Notice>
             )}
 
             <div className="flex items-start gap-3">
@@ -348,12 +352,12 @@ export function IssueDetail() {
                 onChange={setComment}
                 placeholder="Leave a comment… (Markdown supported)"
                 rows={2}
-                className="max-h-44 grow resize-none overflow-y-auto rounded-md border border-hairline bg-paper px-3.5 py-2.5 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+                className="max-h-44 grow resize-none overflow-y-auto rounded-control border border-subtle bg-surface px-3.5 py-2.5 text-sm text-primary placeholder:text-tertiary focus:border-accent"
               />
               <button
                 disabled={!comment.trim() || addComment.isPending}
                 onClick={() => addComment.mutate()}
-                className="h-11 shrink-0 rounded-md bg-blueprint px-4.5 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+                className="o-btn o-btn--primary shrink-0"
               >
                 Comment
               </button>
@@ -362,7 +366,7 @@ export function IssueDetail() {
         </article>
 
         {/* Meta rail — full-height panel; content sticks while scrolling the doc. */}
-        <aside className="border-hairline bg-mist lg:border-l">
+        <aside className="border-subtle bg-app lg:border-l">
           <div className="flex flex-col gap-6 px-6 py-8 lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-60px)] lg:overflow-y-auto">
           <div className="flex flex-col gap-2">
             <MicroLabel>Status</MicroLabel>
@@ -370,9 +374,7 @@ export function IssueDetail() {
           </div>
 
           {railError && (
-            <p className="rounded-md border border-critical-border bg-critical-soft px-3 py-2 text-sm text-critical">
-              {railError.message}
-            </p>
+            <Notice status="critical">{railError.message}</Notice>
           )}
 
           <MetaRow label="Project">
@@ -463,8 +465,8 @@ export function IssueDetail() {
 
           {(i.version_fixed || i.version_affected) && (
             <MetaRow label="Version">
-              <div className="flex items-center gap-2 text-sm font-medium text-ink">
-                <IconMilestone size={15} className="text-graphite" />
+              <div className="flex items-center gap-2 text-sm font-medium text-primary">
+                <IconMilestone size={15} className="text-secondary" />
                 {i.version_fixed ? `${i.version_fixed} — fixed` : `${i.version_affected} — affected`}
               </div>
             </MetaRow>
@@ -474,38 +476,38 @@ export function IssueDetail() {
       <LinkedIssues issueKey={issueKey} />
       <ReferencedBy issueKey={issueKey} />
 
-          <div className="flex flex-col gap-3 border-t border-hairline pt-5">
+          <div className="flex flex-col gap-3 border-t border-subtle pt-5">
             <MicroLabel>Development</MicroLabel>
             {commits.data && commits.data.length > 0 ? (
               commits.data.map((c) => (
                 <a key={c.sha} href={c.url} target="_blank" rel="noreferrer" className="flex items-center gap-2.5">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-panel text-graphite">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-sunken text-secondary">
                     {c.verb.includes("pr") ? <IconBranch size={13} /> : <IconCommit size={13} />}
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-mono text-sm font-medium text-blueprint hover:underline">
+                    <span className="font-mono text-sm font-medium text-accent hover:underline">
                       {c.sha.slice(0, 7)}
                     </span>
-                    <span className="truncate font-mono text-xs text-graphite-soft">
+                    <span className="truncate font-mono text-xs text-tertiary">
                       {c.message.split("\n")[0]}
                     </span>
                   </span>
                 </a>
               ))
             ) : (
-              <p className="text-xs text-graphite-soft">No linked commits yet.</p>
+              <p className="text-xs text-tertiary">No linked commits yet.</p>
             )}
           </div>
 
           {activityItems.length > 0 && (
-            <div className="flex flex-col gap-2.5 border-t border-hairline pt-5">
+            <div className="flex flex-col gap-2.5 border-t border-subtle pt-5">
               <MicroLabel>Activity</MicroLabel>
               <ul className="flex flex-col gap-2">
                 {activityItems.map((a) => (
-                  <li key={a.id} className="text-xs text-graphite">
-                    <span className="font-medium text-ink">{a.actor?.display_name ?? "system"}</span>{" "}
+                  <li key={a.id} className="text-xs text-secondary">
+                    <span className="font-medium text-primary">{a.actor?.display_name ?? "system"}</span>{" "}
                     {describeActivity(a)}
-                    <span className="text-graphite-soft"> · {timeAgo(a.occurred_at)}</span>
+                    <span className="text-tertiary"> · {timeAgo(a.occurred_at)}</span>
                   </li>
                 ))}
               </ul>
@@ -513,7 +515,7 @@ export function IssueDetail() {
                 <button
                   onClick={() => activity.fetchNextPage()}
                   disabled={activity.isFetchingNextPage}
-                  className="self-start text-xs font-semibold text-blueprint transition hover:opacity-80 disabled:opacity-50"
+                  className="self-start text-xs font-semibold text-accent transition hover:opacity-80 disabled:opacity-50"
                 >
                   {activity.isFetchingNextPage ? "Loading…" : "Show older activity"}
                 </button>
@@ -545,13 +547,14 @@ function WatchButton({ issueKey }: { issueKey: string }) {
       onClick={() => toggle.mutate()}
       disabled={toggle.isPending || watchers.isLoading}
       title={watching ? "Stop watching this issue" : "Get notified about changes to this issue"}
-      className={`flex h-[34px] items-center gap-1.5 rounded-md border px-3.5 text-sm font-semibold transition disabled:opacity-60 ${
+      aria-pressed={watching}
+      className={`flex h-[34px] items-center gap-1.5 rounded-control border px-3.5 text-sm font-semibold transition disabled:opacity-60 ${
         watching
-          ? "border-blueprint bg-blueprint-soft text-blueprint"
-          : "border-hairline text-ink hover:border-graphite"
+          ? "border-accent bg-selected text-accent"
+          : "border-subtle text-primary hover:border-strong"
       }`}
     >
-      <IconEye size={15} className={watching ? "text-blueprint" : "text-graphite"} />
+      <IconEye size={15} className={watching ? "text-accent" : "text-secondary"} />
       {watching ? "Watching" : "Watch"}
       {count > 0 && <span className="font-mono text-xs">{count}</span>}
     </button>
@@ -592,23 +595,23 @@ function LinkedIssues({ issueKey }: { issueKey: string }) {
   const items = relations.data?.items ?? [];
 
   return (
-    <div className="flex flex-col gap-2.5 border-t border-hairline pt-5">
+    <div className="flex flex-col gap-2.5 border-t border-subtle pt-5">
       <MicroLabel>Linked issues</MicroLabel>
       {items.map((rel) => (
         <div key={`${rel.id}-${rel.direction}`} className="group flex items-center gap-2 text-sm">
-          <span className="shrink-0 text-xs text-graphite">{RELATION_LABELS[rel.kind][rel.direction]}</span>
-          <Link to={`/issues/${rel.issue_key}`} className="shrink-0 font-mono text-xs font-medium text-blueprint hover:underline">
+          <span className="shrink-0 text-xs text-secondary">{RELATION_LABELS[rel.kind][rel.direction]}</span>
+          <Link to={`/issues/${rel.issue_key}`} className="shrink-0 font-mono text-xs font-medium text-accent hover:underline">
             {rel.issue_key}
           </Link>
-          <span className="truncate text-xs text-graphite-soft" title={rel.title}>
+          <span className="truncate text-xs text-tertiary" title={rel.title}>
             {rel.title}
           </span>
           <span className="grow" />
-          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTone[rel.status].dot}`} title={statusLabel[rel.status]} />
+          <StatusDot status={rel.status} />
           <button
             onClick={() => del.mutate(rel.id)}
             aria-label="Remove link"
-            className="shrink-0 text-xs text-graphite-soft opacity-0 transition hover:text-critical group-hover:opacity-100"
+            className="shrink-0 text-xs text-tertiary opacity-0 transition hover:text-critical group-hover:opacity-100"
           >
             ✕
           </button>
@@ -619,7 +622,7 @@ function LinkedIssues({ issueKey }: { issueKey: string }) {
           value={kind}
           onChange={(e) => setKind(e.target.value as RelationKind)}
           aria-label="Relation kind"
-          className="shrink-0 rounded-md border border-hairline bg-paper px-1.5 py-1 text-xs text-ink outline-none focus:border-blueprint"
+          className="o-input w-auto shrink-0 text-xs"
         >
           {RELATION_KINDS.map((k) => (
             <option key={k} value={k}>
@@ -634,17 +637,17 @@ function LinkedIssues({ issueKey }: { issueKey: string }) {
             if (e.key === "Enter" && otherKey.trim()) add.mutate();
           }}
           placeholder="BUG-42"
-          className="w-20 grow rounded-md border border-hairline bg-paper px-2 py-1 font-mono text-xs text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+          className="o-input w-20 grow font-mono text-xs"
         />
         <button
           disabled={!otherKey.trim() || add.isPending}
           onClick={() => add.mutate()}
-          className="shrink-0 rounded-md border border-hairline px-2 py-1 text-xs font-medium text-graphite transition hover:border-graphite hover:text-ink disabled:opacity-50"
+          className="shrink-0 rounded-control border border-subtle px-2 py-1 text-xs font-medium text-secondary transition hover:border-strong hover:text-primary disabled:opacity-50"
         >
           Link
         </button>
       </div>
-      {add.isError && <p className="text-xs text-critical">{(add.error as Error).message}</p>}
+      {add.isError && <Notice status="critical">{(add.error as Error).message}</Notice>}
     </div>
   );
 }
@@ -827,9 +830,9 @@ function MentionTextarea({
         rows={rows}
         className={`w-full ${className ?? ""}`}
       />
-      {attach.error && <p className="mt-1 text-xs text-critical">{attach.error}</p>}
+      {attach.error && <Notice status="critical" className="mt-1">{attach.error}</Notice>}
       {open && (
-        <ul className="absolute bottom-full left-0 z-20 mb-1 w-64 overflow-hidden rounded-md border border-hairline bg-paper shadow-lg">
+        <ul className="absolute bottom-full left-0 z-20 mb-1 w-64 overflow-hidden rounded-control border border-subtle bg-surface shadow-popover">
           {candidates.map((u, index) => (
             <li key={u.id}>
               <button
@@ -842,12 +845,12 @@ function MentionTextarea({
                 }}
                 onMouseEnter={() => setActive(index)}
                 className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-sm ${
-                  index === active ? "bg-blueprint-soft text-ink" : "text-graphite"
+                  index === active ? "bg-selected text-primary" : "text-secondary"
                 }`}
               >
                 <Avatar user={u} size={18} />
                 <span className="truncate">{u.display_name}</span>
-                <span className="truncate font-mono text-[11px] text-graphite-soft">@{preferredHandle(u)}</span>
+                <span className="truncate font-mono text-[11px] text-tertiary">@{preferredHandle(u)}</span>
               </button>
             </li>
           ))}
@@ -885,16 +888,16 @@ function SnoozeControl({
 
   if (active) {
     return (
-      <div className="flex flex-col gap-2 border-t border-hairline pt-5">
+      <div className="flex flex-col gap-2 border-t border-subtle pt-5">
         <MicroLabel>Snoozed</MicroLabel>
-        <p className="text-sm text-ink">
+        <p className="text-sm text-primary">
           Hidden until {snoozed.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
         </p>
-        {issue.snooze_note && <p className="text-xs text-graphite-soft">{issue.snooze_note}</p>}
+        {issue.snooze_note && <p className="text-xs text-tertiary">{issue.snooze_note}</p>}
         <button
           onClick={() => onSnooze(null)}
           disabled={pending}
-          className="self-start text-xs font-semibold text-blueprint transition hover:opacity-80 disabled:opacity-50"
+          className="self-start text-xs font-semibold text-accent transition hover:opacity-80 disabled:opacity-50"
         >
           {pending ? "Waking…" : "Wake now"}
         </button>
@@ -903,12 +906,12 @@ function SnoozeControl({
   }
 
   return (
-    <div className="flex flex-col gap-2 border-t border-hairline pt-5">
+    <div className="flex flex-col gap-2 border-t border-subtle pt-5">
       <div className="flex items-center justify-between">
         <MicroLabel>Snooze</MicroLabel>
         <button
           onClick={() => setOpen((o) => !o)}
-          className="text-xs font-semibold text-blueprint transition hover:opacity-80"
+          className="text-xs font-semibold text-accent transition hover:opacity-80"
         >
           {open ? "Cancel" : "Snooze…"}
         </button>
@@ -924,7 +927,7 @@ function SnoozeControl({
                   onSnooze(new Date(Date.now() + preset.hours * 3600_000).toISOString());
                   setOpen(false);
                 }}
-                className="rounded-full border border-hairline px-2.5 py-1 text-xs text-graphite transition hover:border-graphite hover:text-ink disabled:opacity-50"
+                className="rounded-full border border-subtle px-2.5 py-1 text-xs text-secondary transition hover:border-strong hover:text-primary disabled:opacity-50"
               >
                 {preset.label}
               </button>
@@ -935,7 +938,7 @@ function SnoozeControl({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="grow rounded-md border border-hairline bg-paper px-2 py-1 text-xs text-ink outline-none focus:border-blueprint"
+              className="o-input grow text-xs"
             />
             <button
               disabled={!date || pending}
@@ -947,7 +950,7 @@ function SnoozeControl({
                 setOpen(false);
                 setDate("");
               }}
-              className="shrink-0 rounded-md border border-hairline px-2 py-1 text-xs font-medium text-graphite transition hover:border-graphite hover:text-ink disabled:opacity-50"
+              className="shrink-0 rounded-control border border-subtle px-2 py-1 text-xs font-medium text-secondary transition hover:border-strong hover:text-primary disabled:opacity-50"
             >
               Set
             </button>
@@ -967,19 +970,19 @@ function ReferencedBy({ issueKey }: { issueKey: string }) {
   if (items.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2.5 border-t border-hairline pt-5">
+    <div className="flex flex-col gap-2.5 border-t border-subtle pt-5">
       <MicroLabel>Referenced by</MicroLabel>
       {items.map((ref) => (
         <div key={ref.issue_id} className="flex items-center gap-2 text-sm">
-          <Link to={`/issues/${ref.issue_key}`} className="shrink-0 font-mono text-xs font-medium text-blueprint hover:underline">
+          <Link to={`/issues/${ref.issue_key}`} className="shrink-0 font-mono text-xs font-medium text-accent hover:underline">
             {ref.issue_key}
           </Link>
-          <span className="truncate text-xs text-graphite-soft" title={ref.title}>
+          <span className="truncate text-xs text-tertiary" title={ref.title}>
             {ref.title}
           </span>
           <span className="grow" />
-          {ref.in_comment && <span className="shrink-0 text-[10px] uppercase tracking-caps text-graphite-soft">comment</span>}
-          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTone[ref.status].dot}`} title={statusLabel[ref.status]} />
+          {ref.in_comment && <span className="text-caption font-semibold shrink-0 text-secondary">comment</span>}
+          <StatusDot status={ref.status} />
         </div>
       ))}
     </div>
@@ -1011,10 +1014,11 @@ function Reactions({ issueKey, commentId }: { issueKey: string; commentId?: stri
           key={r.emoji}
           onClick={() => toggle.mutate(r.emoji)}
           title={r.users.join(", ")}
+          aria-pressed={r.mine}
           className={`flex h-6 items-center gap-1 rounded-full border px-2 text-xs transition ${
             r.mine
-              ? "border-blueprint bg-blueprint-soft font-semibold text-blueprint"
-              : "border-hairline text-graphite hover:border-graphite"
+              ? "border-accent bg-selected font-semibold text-accent"
+              : "border-subtle text-secondary hover:border-strong"
           }`}
         >
           <span>{EMOJI[r.emoji] ?? r.emoji}</span>
@@ -1024,14 +1028,14 @@ function Reactions({ issueKey, commentId }: { issueKey: string; commentId?: stri
       <button
         onClick={() => setPicking((o) => !o)}
         aria-label="Add a reaction"
-        className="flex h-6 items-center rounded-full border border-hairline px-2 text-xs text-graphite-soft opacity-0 transition hover:border-graphite hover:text-graphite group-hover:opacity-100"
+        className="flex h-6 items-center rounded-full border border-subtle px-2 text-xs text-tertiary opacity-0 transition hover:border-strong hover:text-secondary group-hover:opacity-100"
       >
         ☺+
       </button>
       {picking && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setPicking(false)} />
-          <div className="absolute bottom-7 left-0 z-20 flex gap-1 rounded-md border border-hairline bg-paper p-1.5 shadow-lg">
+          <div className="absolute bottom-7 left-0 z-20 flex gap-1 rounded-control border border-subtle bg-surface p-1.5 shadow-popover">
             {available.map((e) => (
               <button
                 key={e}
@@ -1040,7 +1044,7 @@ function Reactions({ issueKey, commentId }: { issueKey: string; commentId?: stri
                   toggle.mutate(e);
                 }}
                 title={e}
-                className="grid h-7 w-7 place-items-center rounded transition hover:bg-panel"
+                className="grid h-7 w-7 place-items-center rounded transition hover:bg-hover"
               >
                 {EMOJI[e] ?? e}
               </button>
@@ -1083,9 +1087,9 @@ function CommentCard({
   return (
     <div className="group flex gap-3">
       <Avatar user={c.author} size={28} />
-      <div className="flex min-w-0 grow flex-col gap-1 rounded-md border border-hairline bg-paper p-3.5">
-        <div className="flex items-center gap-2 text-xs text-graphite-soft">
-          <span className="font-medium text-ink">{c.author?.display_name ?? "unknown"}</span>·
+      <div className="flex min-w-0 grow flex-col gap-1 rounded-control border border-subtle bg-surface p-3.5">
+        <div className="flex items-center gap-2 text-xs text-tertiary">
+          <span className="font-medium text-primary">{c.author?.display_name ?? "unknown"}</span>·
           <span>{timeAgo(c.created_at)}</span>
           {c.edited_at && <span className="italic">(edited)</span>}
           <span className="grow" />
@@ -1095,7 +1099,7 @@ function CommentCard({
                 setDraft(c.body_md);
                 setEditing(true);
               }}
-              className="opacity-0 transition hover:text-ink group-hover:opacity-100"
+              className="opacity-0 transition hover:text-primary group-hover:opacity-100"
             >
               Edit
             </button>
@@ -1118,17 +1122,17 @@ function CommentCard({
               onChange={(e) => setDraft(e.target.value)}
               rows={3}
               autoFocus
-              className="w-full resize-y rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-blueprint"
+              className="o-input o-input--multiline w-full resize-y"
             />
-            {save.isError && <p className="text-sm text-critical">{(save.error as Error).message}</p>}
+            {save.isError && <Notice status="critical">{(save.error as Error).message}</Notice>}
             <div className="flex justify-end gap-2">
-              <button onClick={() => setEditing(false)} className="px-3 py-1.5 text-sm text-graphite hover:text-ink">
+              <button onClick={() => setEditing(false)} className="o-btn o-btn--secondary">
                 Cancel
               </button>
               <button
                 disabled={!draft.trim() || save.isPending}
                 onClick={() => save.mutate()}
-                className="rounded-md bg-blueprint px-3 py-1.5 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+                className="o-btn o-btn--primary"
               >
                 {save.isPending ? "Saving…" : "Save"}
               </button>
@@ -1188,8 +1192,8 @@ function AttachmentsSection({ issueKey, items }: { issueKey: string; items: impo
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
-      className={`flex flex-col gap-3 rounded-md border border-dashed p-4 transition ${
-        dragging ? "border-blueprint bg-blueprint-soft/40" : "border-hairline"
+      className={`flex flex-col gap-3 rounded-control border border-dashed p-4 transition ${
+        dragging ? "border-accent bg-selected" : "border-subtle"
       }`}
     >
       <div className="flex items-center justify-between">
@@ -1197,15 +1201,15 @@ function AttachmentsSection({ issueKey, items }: { issueKey: string; items: impo
         <button
           onClick={() => fileRef.current?.click()}
           disabled={upload.isPending}
-          className="rounded-md border border-hairline px-3 py-1.5 text-sm font-medium text-graphite transition hover:border-graphite hover:text-ink disabled:opacity-50"
+          className="o-btn o-btn--secondary"
         >
           {upload.isPending ? "Uploading…" : "Add file"}
         </button>
         <input ref={fileRef} type="file" multiple hidden onChange={(e) => onFiles(e.target.files)} />
       </div>
-      {upload.isError && <p className="text-sm text-critical">{(upload.error as Error).message}</p>}
+      {upload.isError && <Notice status="critical">{(upload.error as Error).message}</Notice>}
       {items.length === 0 && !upload.isPending && (
-        <p className="text-xs text-graphite-soft">No files yet — drop them here or use “Add file”.</p>
+        <p className="text-xs text-tertiary">No files yet — drop them here or use “Add file”.</p>
       )}
       {items.map((a) => (
         <div key={a.id} className="flex items-center gap-3">
@@ -1214,18 +1218,18 @@ function AttachmentsSection({ issueKey, items }: { issueKey: string; items: impo
               <img
                 src={api.attachmentSrc(a.id)}
                 alt={a.filename}
-                className="h-9 w-9 rounded border border-hairline object-cover"
+                className="h-9 w-9 rounded border border-subtle object-cover"
               />
             </a>
           )}
           <button
             onClick={() => api.downloadAttachment(a.id, a.filename)}
-            className="truncate font-mono text-sm font-medium text-blueprint hover:underline"
+            className="truncate font-mono text-sm font-medium text-accent hover:underline"
             title="Download"
           >
             {a.filename}
           </button>
-          <span className="shrink-0 font-mono text-xs text-graphite-soft">
+          <span className="shrink-0 font-mono text-xs text-tertiary">
             {formatBytes(a.size_bytes)} · {a.uploader?.display_name ?? "unknown"} · {timeAgo(a.created_at)}
           </span>
           <span className="grow" />
@@ -1233,7 +1237,7 @@ function AttachmentsSection({ issueKey, items }: { issueKey: string; items: impo
             onClick={() => {
               if (window.confirm(`Delete ${a.filename}?`)) del.mutate(a.id);
             }}
-            className="shrink-0 text-xs text-graphite-soft transition hover:text-critical"
+            className="shrink-0 text-xs text-tertiary transition hover:text-critical"
             aria-label={`Delete ${a.filename}`}
           >
             ✕
@@ -1246,13 +1250,13 @@ function AttachmentsSection({ issueKey, items }: { issueKey: string; items: impo
 
 function MicroLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="font-mono text-[10px] font-medium uppercase tracking-caps text-graphite-soft">{children}</span>
+    <span className="text-caption font-semibold text-secondary">{children}</span>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 border-t border-hairline pt-6">
+    <section className="flex flex-col gap-3 border-t border-subtle pt-6">
       <MicroLabel>{title}</MicroLabel>
       {children}
     </section>
@@ -1268,7 +1272,7 @@ const MARKDOWN_PLUGINS = [remarkGfm, remarkIssueKeys, remarkMentions];
 function MarkdownLink({ href, children }: { href?: string; children?: ReactNode }) {
   if (href?.startsWith("/")) {
     return (
-      <Link to={href} className="text-blueprint hover:underline">
+      <Link to={href} className="text-accent hover:underline">
         {children}
       </Link>
     );
@@ -1286,7 +1290,7 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
   if (!src) return null;
   return (
     <a href={src} target="_blank" rel="noreferrer noopener">
-      <img src={src} alt={alt ?? ""} className="my-2 max-h-96 max-w-full rounded-md border border-hairline" />
+      <img src={src} alt={alt ?? ""} className="my-2 max-h-96 max-w-full rounded-control border border-subtle" />
     </a>
   );
 }
@@ -1334,7 +1338,7 @@ function Markdown({
               <input
                 type="checkbox"
                 defaultChecked={!!props.checked}
-                className="mr-1.5 accent-blueprint"
+                className="mr-1.5 accent-accent"
               />
             ) : (
               <input {...props} readOnly />
@@ -1384,14 +1388,12 @@ export function toggleTaskAt(body: string, index: number, checked: boolean): str
  * under the metadata sidebar, and squeezed Expected down to one word per line. The
  * code block already scrolls; it just needed to be allowed to.
  */
-function Callout({ tone, label, body }: { tone: "resolved" | "critical"; label: string; body: string }) {
-  const border = tone === "resolved" ? "border-l-resolved" : "border-l-critical";
-  const text = tone === "resolved" ? "text-resolved" : "text-critical";
+// The pair is told apart by its labels. It used to be green and red, but neither half is
+// a status, and red is reserved for critical (ADR 0004).
+function Callout({ label, body }: { tone: "resolved" | "critical"; label: string; body: string }) {
   return (
-    <div
-      className={`flex min-w-0 grow basis-0 flex-col gap-2 rounded-md border-l-[3px] bg-panel/50 px-4 py-3.5 ${border}`}
-    >
-      <span className={`font-mono text-[10px] font-medium uppercase tracking-caps ${text}`}>{label}</span>
+    <div className="flex min-w-0 grow basis-0 flex-col gap-2 rounded-control border-l-[3px] border-l-strong bg-raised px-4 py-3.5">
+      <span className="text-caption font-semibold text-secondary">{label}</span>
       <Markdown body={body} className="markdown text-[14px] leading-[1.55]" />
     </div>
   );
@@ -1428,12 +1430,12 @@ function DueControl({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-label="Due date"
-          className="h-[30px] rounded-md border border-hairline bg-paper px-2 text-sm text-ink"
+          className="o-input w-auto"
         />
         {dueAt && (
           <button
             onClick={() => onChange("")}
-            className="text-xs font-semibold text-graphite transition hover:text-critical"
+            className="text-xs font-semibold text-secondary transition hover:text-critical"
           >
             Clear
           </button>
@@ -1445,12 +1447,14 @@ function DueControl({
         </div>
       )}
       {sla && (
-        <div className="flex flex-col gap-1 border-t border-hairline pt-2">
+        <div className="flex flex-col gap-1 border-t border-subtle pt-2">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-graphite">SLA</span>
+            <span className="text-xs text-secondary">SLA</span>
             <SLAPill sla={sla} />
             {sla.state !== "breached" && sla.state !== "at_risk" && (
-              <span className="text-xs font-medium text-resolved">on target</span>
+              <OmniDot status="ok" className="text-xs font-medium">
+                on target
+              </OmniDot>
             )}
           </div>
           <SLALine label="First response" due={sla.response_due} state={sla.response_state} />
@@ -1463,14 +1467,21 @@ function DueControl({
 
 function SLALine({ label, due, state }: { label: string; due?: string; state: string }) {
   if (!due) return null;
-  const tone =
-    state === "breached" ? "text-critical" : state === "at_risk" ? "text-high" : "text-graphite";
+  const word = state === "met" ? "met" : relativeDue(due);
+  const title = new Date(due).toLocaleString();
+  const status = state === "breached" ? "critical" : state === "at_risk" ? "warning" : state === "met" ? "ok" : null;
   return (
     <div className="flex items-baseline justify-between gap-2 text-xs">
-      <span className="text-graphite-soft">{label}</span>
-      <span className={`font-medium ${tone}`} title={new Date(due).toLocaleString()}>
-        {state === "met" ? "met" : relativeDue(due)}
-      </span>
+      <span className="text-secondary">{label}</span>
+      {status ? (
+        <OmniDot status={status} className="font-medium" title={title}>
+          {word}
+        </OmniDot>
+      ) : (
+        <span className="font-medium text-secondary" title={title}>
+          {word}
+        </span>
+      )}
     </div>
   );
 }
@@ -1503,11 +1514,11 @@ function IterationControl({ issue, projectKey }: { issue: Issue; projectKey: str
 
   return (
     <div className="relative">
-      <div className="flex h-[30px] items-center gap-2 rounded-md border border-hairline px-2">
-        <span className={`text-sm font-medium ${issue.iteration_id ? "text-ink" : "text-graphite-soft"}`}>
+      <div className="flex h-[30px] items-center gap-2 rounded-control border border-subtle px-2">
+        <span className={`text-sm font-medium ${issue.iteration_id ? "text-primary" : "text-tertiary"}`}>
           {issue.iteration || "Backlog"}
         </span>
-        <IconChevronDown size={14} className="ml-auto text-graphite" />
+        <IconChevronDown size={14} className="ml-auto text-secondary" />
       </div>
       <select
         value={issue.iteration_id ?? ""}
@@ -1571,7 +1582,7 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
   const durationOK = parseDuration(duration) !== null;
 
   return (
-    <div className="flex flex-col gap-2 border-t border-hairline pt-5">
+    <div className="flex flex-col gap-2 border-t border-subtle pt-5">
       <div className="flex items-center justify-between">
         <MicroLabel>Effort</MicroLabel>
         <button
@@ -1579,7 +1590,7 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
             setDraft(issue.estimate_minutes ? formatMinutes(issue.estimate_minutes) : "");
             setEditing((e) => !e);
           }}
-          className="text-xs font-semibold text-blueprint transition hover:opacity-80"
+          className="text-xs font-semibold text-accent transition hover:opacity-80"
         >
           {editing ? "Cancel" : issue.estimate_minutes ? "Change estimate" : "Estimate…"}
         </button>
@@ -1598,14 +1609,14 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
               }
             }}
             placeholder="2d, 4h, 90m"
-            className="h-[30px] w-24 rounded-md border border-hairline bg-paper px-2 text-sm text-ink outline-none focus:border-blueprint"
+            className="o-input w-24"
           />
           <button
             onClick={() => {
               onEstimate(draft.trim());
               setEditing(false);
             }}
-            className="text-xs font-semibold text-blueprint transition hover:opacity-80"
+            className="text-xs font-semibold text-accent transition hover:opacity-80"
           >
             Save
           </button>
@@ -1615,7 +1626,7 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
                 onEstimate("");
                 setEditing(false);
               }}
-              className="text-xs font-semibold text-graphite transition hover:text-critical"
+              className="text-xs font-semibold text-secondary transition hover:text-critical"
             >
               Clear
             </button>
@@ -1625,18 +1636,18 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
         <EffortBar estimateMinutes={issue.estimate_minutes} spentMinutes={issue.spent_minutes} />
       )}
       {!editing && !issue.estimate_minutes && !issue.spent_minutes && (
-        <p className="text-xs text-graphite-soft">Not estimated, no time logged.</p>
+        <p className="text-xs text-tertiary">Not estimated, no time logged.</p>
       )}
 
       <div className="flex items-center justify-between">
         <button
           onClick={() => setShowLog((s) => !s)}
-          className="text-xs font-semibold text-blueprint transition hover:opacity-80"
+          className="text-xs font-semibold text-accent transition hover:opacity-80"
         >
           {showLog ? "Cancel" : "Log time…"}
         </button>
         {items.length > 0 && (
-          <span className="font-mono text-xs text-graphite-soft">
+          <span className="font-mono text-xs text-tertiary">
             {items.length} {items.length === 1 ? "entry" : "entries"}
           </span>
         )}
@@ -1650,7 +1661,7 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
               placeholder="90m"
-              className="h-[30px] w-20 rounded-md border border-hairline bg-paper px-2 text-sm text-ink outline-none focus:border-blueprint"
+              className="o-input w-20"
             />
             <input
               value={note}
@@ -1659,20 +1670,20 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
                 if (e.key === "Enter" && durationOK) log.mutate();
               }}
               placeholder="what you did"
-              className="h-[30px] min-w-0 grow rounded-md border border-hairline bg-paper px-2 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+              className="o-input min-w-0 grow"
             />
             <button
               disabled={!durationOK || log.isPending}
               onClick={() => log.mutate()}
-              className="h-[30px] shrink-0 rounded-md bg-blueprint px-3 text-xs font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+              className="o-btn o-btn--primary shrink-0"
             >
               Log
             </button>
           </div>
-          <p className="text-xs text-graphite-soft">
-            Or write <code className="font-mono text-ink">/spend 90m yesterday …</code> in a comment.
+          <p className="text-xs text-tertiary">
+            Or write <code className="font-mono text-primary">/spend 90m yesterday …</code> in a comment.
           </p>
-          {log.isError && <p className="text-xs text-critical">{(log.error as Error).message}</p>}
+          {log.isError && <Notice status="critical">{(log.error as Error).message}</Notice>}
         </div>
       )}
 
@@ -1680,22 +1691,22 @@ function EffortControl({ issue, onEstimate }: { issue: Issue; onEstimate: (v: st
         <ul className="flex flex-col gap-1">
           {items.slice(0, 6).map((e) => (
             <li key={e.id} className="group flex items-baseline gap-2 text-xs">
-              <span className="font-mono font-medium text-ink">{formatMinutes(e.minutes)}</span>
-              <span className="min-w-0 grow truncate text-graphite">
-                {e.note || <span className="text-graphite-soft">no note</span>}
+              <span className="font-mono font-medium text-primary">{formatMinutes(e.minutes)}</span>
+              <span className="min-w-0 grow truncate text-secondary">
+                {e.note || <span className="text-tertiary">no note</span>}
               </span>
-              <span className="shrink-0 text-graphite-soft">{e.spent_on.slice(5)}</span>
+              <span className="shrink-0 text-tertiary">{e.spent_on.slice(5)}</span>
               <button
                 onClick={() => removeEntry.mutate(e.id)}
                 title="Delete this entry"
-                className="shrink-0 text-graphite-soft opacity-0 transition hover:text-critical group-hover:opacity-100"
+                className="shrink-0 text-tertiary opacity-0 transition hover:text-critical group-hover:opacity-100"
               >
                 ×
               </button>
             </li>
           ))}
           {items.length > 6 && (
-            <li className="text-xs text-graphite-soft">+{items.length - 6} older</li>
+            <li className="text-xs text-tertiary">+{items.length - 6} older</li>
           )}
         </ul>
       )}
@@ -1721,17 +1732,19 @@ function StatusControl({
   onChange: (to: IssueStatus) => void;
   pending: boolean;
 }) {
-  const t = statusTone[status];
   // Only offer transitions the workflow actually permits from here.
   const targets = [status, ...(ALLOWED_TRANSITIONS[status] ?? [])];
+  // The native select sits invisibly over a field-shaped box that shows the status as
+  // glyph and word; its keyboard focus is drawn on the box.
   return (
-    <div className="relative">
-      <div className={`flex h-[38px] items-center justify-between rounded-md border px-3 ${t.bg} ${t.border}`}>
-        <span className="flex items-center gap-2">
-          <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
-          <span className={`text-sm font-semibold ${t.text}`}>{pending ? "Updating…" : statusLabel[status]}</span>
-        </span>
-        <IconChevronDown size={14} className={t.text} />
+    <div className="relative rounded-control focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+      <div className="flex h-[38px] items-center justify-between rounded-control border border-strong bg-surface px-3">
+        {pending ? (
+          <span className="text-sm text-secondary">Updating…</span>
+        ) : (
+          <StatusTag status={issueStatus[status]}>{statusLabel[status]}</StatusTag>
+        )}
+        <IconChevronDown size={14} className="text-secondary" />
       </div>
       <select
         value={status}
@@ -1760,9 +1773,9 @@ function AssigneeControl({
 }) {
   return (
     <div className="relative">
-      <div className="-mx-1.5 flex items-center gap-2.5 rounded-md px-1.5 py-1 transition hover:bg-panel">
+      <div className="-mx-1.5 flex items-center gap-2.5 rounded-control px-1.5 py-1 transition hover:bg-hover">
         <Avatar user={assignee} size={26} />
-        <span className="text-sm font-medium text-ink">
+        <span className="text-sm font-medium text-primary">
           {assignee?.display_name ?? assignee?.email ?? "Unassigned"}
         </span>
       </div>
@@ -1796,14 +1809,14 @@ function ProjectControl({
 }) {
   return (
     <div className="relative">
-      <div className="-mx-1.5 flex items-center justify-between gap-2 rounded-md px-1.5 py-1 transition hover:bg-panel">
+      <div className="-mx-1.5 flex items-center justify-between gap-2 rounded-control px-1.5 py-1 transition hover:bg-hover">
         <span className="flex items-center gap-2">
-          <span className="rounded-sm border border-hairline bg-panel px-1.5 py-0.5 font-mono text-xs font-semibold text-blueprint">
+          <span className="rounded-sm border border-subtle bg-sunken px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
             {projectKey}
           </span>
-          {pending && <span className="text-sm text-graphite-soft">Moving…</span>}
+          {pending && <span className="text-sm text-tertiary">Moving…</span>}
         </span>
-        <IconChevronDown size={12} className="text-graphite-soft" />
+        <IconChevronDown size={12} className="text-tertiary" />
       </div>
       <select
         value={projectKey}
@@ -1837,12 +1850,12 @@ function MilestoneControl({
   const open = milestones.filter((m) => m.state === "open" || m.id === milestoneId);
   return (
     <div className="relative">
-      <div className="-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 transition hover:bg-panel">
-        <IconMilestone size={15} className="text-graphite" />
-        <span className={`text-sm font-medium ${milestoneId ? "text-ink" : "text-graphite-soft"}`}>
+      <div className="-mx-1.5 flex items-center gap-2 rounded-control px-1.5 py-1 transition hover:bg-hover">
+        <IconMilestone size={15} className="text-secondary" />
+        <span className={`text-sm font-medium ${milestoneId ? "text-primary" : "text-tertiary"}`}>
           {milestoneId ? milestoneTitle || "Milestone" : "No milestone"}
         </span>
-        <IconChevronDown size={12} className="text-graphite-soft" />
+        <IconChevronDown size={12} className="text-tertiary" />
       </div>
       <select
         value={milestoneId ?? UNASSIGNED}
@@ -1876,11 +1889,11 @@ function ReleaseControl({
   const options = releases.filter((r) => r.state === "draft" || r.id === releaseId);
   return (
     <div className="relative">
-      <div className="-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 transition hover:bg-panel">
-        <span className={`font-mono text-sm font-medium ${releaseId ? "text-ink" : "text-graphite-soft"}`}>
+      <div className="-mx-1.5 flex items-center gap-2 rounded-control px-1.5 py-1 transition hover:bg-hover">
+        <span className={`font-mono text-sm font-medium ${releaseId ? "text-primary" : "text-tertiary"}`}>
           {releaseId ? releaseVersion || "Release" : "No release"}
         </span>
-        <IconChevronDown size={12} className="text-graphite-soft" />
+        <IconChevronDown size={12} className="text-tertiary" />
       </div>
       <select
         value={releaseId ?? UNASSIGNED}
@@ -1905,9 +1918,9 @@ const PRIORITIES: Priority[] = ["p0", "p1", "p2", "p3"];
 function PriorityControl({ priority, onChange }: { priority: Priority; onChange: (p: Priority) => void }) {
   return (
     <div className="relative inline-block">
-      <div className="-mx-1.5 flex items-center gap-1 rounded-md px-1.5 py-1 transition hover:bg-panel">
+      <div className="-mx-1.5 flex items-center gap-1 rounded-control px-1.5 py-1 transition hover:bg-hover">
         <PriorityText priority={priority} />
-        <IconChevronDown size={12} className="text-graphite-soft" />
+        <IconChevronDown size={12} className="text-tertiary" />
       </div>
       <select
         value={priority}

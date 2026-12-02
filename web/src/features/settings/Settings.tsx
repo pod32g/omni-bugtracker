@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../../lib/api";
@@ -60,9 +61,9 @@ export function Settings() {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-hairline bg-paper/80 px-4 pb-5 pt-7 backdrop-blur md:px-9">
-        <h1 className="text-[30px] font-bold leading-none tracking-[-0.02em] text-ink">Settings</h1>
-        <p className="font-mono text-xs uppercase tracking-[0.06em] text-graphite">
+      <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-subtle bg-surface px-4 pb-5 pt-7 backdrop-blur md:px-9">
+        <h1 className="o-page-header__title">Settings</h1>
+        <p className="o-page-header__lead text-sm">
           {current ? `${current.group} · ${current.label}` : "Account · Workspace · Operations"}
         </p>
       </div>
@@ -70,31 +71,22 @@ export function Settings() {
       <div className="flex flex-col gap-6 px-4 py-8 md:flex-row md:gap-9 md:px-9">
         {/* On a phone the rail becomes a scrolling strip of links rather than a
             column that pushes the actual settings off the first screen. */}
-        <nav className="-mx-4 shrink-0 overflow-x-auto px-4 md:sticky md:top-[104px] md:mx-0 md:w-48 md:self-start md:overflow-visible md:px-0">
-          <div className="flex gap-1.5 md:flex-col md:gap-0.5">
-            {Object.entries(groups).map(([group, sections]) => (
-              <div key={group} className="flex gap-1.5 md:flex-col md:gap-0.5">
-                <div className="hidden px-2 pb-1 pt-3 font-mono text-[10px] font-medium uppercase tracking-caps text-graphite-soft first:pt-0 md:block">
-                  {group}
-                </div>
-                {sections.map((s) => (
-                  <NavLink
-                    key={s.slug}
-                    to={s.slug}
-                    className={({ isActive }) =>
-                      `whitespace-nowrap rounded-md px-2.5 py-2 text-sm transition ${
-                        isActive
-                          ? "bg-blueprint-soft font-semibold text-blueprint"
-                          : "font-medium text-graphite hover:bg-panel hover:text-ink"
-                      }`
-                    }
-                  >
-                    {s.label}
-                  </NavLink>
-                ))}
-              </div>
-            ))}
-          </div>
+        {/* Omni UI's section nav, in its link form: NavLink sets aria-current="page" on the
+            current section. Below md it is one scrolling row, group names hidden. */}
+        <nav
+          aria-label="Settings"
+          className="o-section-nav -mx-4 shrink-0 flex-row overflow-x-auto px-4 md:sticky md:top-[104px] md:mx-0 md:w-48 md:flex-col md:self-start md:overflow-visible md:px-0"
+        >
+          {Object.entries(groups).map(([group, sections]) => (
+            <Fragment key={group}>
+              <div className="o-section-nav__group hidden md:block">{group}</div>
+              {sections.map((s) => (
+                <NavLink key={s.slug} to={s.slug} className="o-section-nav__link whitespace-nowrap text-sm">
+                  {s.label}
+                </NavLink>
+              ))}
+            </Fragment>
+          ))}
         </nav>
 
         <div className="flex min-w-0 max-w-3xl grow flex-col gap-6">
@@ -118,9 +110,9 @@ export function RequireAccess({ section, children }: { section: string; children
   if (canAccess(meta, me.data?.role)) return <>{children}</>;
 
   return (
-    <section className="flex flex-col gap-1 rounded-lg border border-hairline bg-paper p-6">
-      <h2 className="text-base font-semibold text-ink">{meta.label}</h2>
-      <p className="text-sm text-graphite">
+    <section className="o-card flex flex-col gap-1 p-6">
+      <h2 className="text-base font-semibold text-primary">{meta.label}</h2>
+      <p className="text-sm text-secondary">
         This section needs the {meta.access === "admin" ? "owner or admin" : "maintainer, admin or owner"} role. You're
         signed in as {me.data?.role ?? "unknown"}.
       </p>

@@ -47,11 +47,11 @@ export function MembersSection() {
       title="Members"
       description={
         <>
-          Roles set what each user can do. <span className="text-ink">Owner/admin</span> manage everything including
-          roles; <span className="text-ink">maintainer</span> manages projects; <span className="text-ink">member</span>{" "}
-          files &amp; works issues; <span className="text-ink">reporter</span> only reports;{" "}
-          <span className="text-ink">bot</span> is for automation. People appear here when they first sign in;{" "}
-          <span className="text-ink">add user</span> creates a local account that can be assigned work but can&apos;t
+          Roles set what each user can do. <span className="text-primary">Owner/admin</span> manage everything including
+          roles; <span className="text-primary">maintainer</span> manages projects; <span className="text-primary">member</span>{" "}
+          files &amp; works issues; <span className="text-primary">reporter</span> only reports;{" "}
+          <span className="text-primary">bot</span> is for automation. People appear here when they first sign in;{" "}
+          <span className="text-primary">add user</span> creates a local account that can be assigned work but can&apos;t
           sign in.
         </>
       }
@@ -97,42 +97,42 @@ export function MembersSection() {
           type="button"
           disabled={!canCreate || createUser.isPending}
           onClick={submitCreate}
-          className="flex h-10 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary gap-1.5"
         >
           <IconPlus size={15} />
           {createUser.isPending ? "Adding…" : "Add user"}
         </button>
       </div>
       <ErrorLine error={createUser.error} />
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {users.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {users.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {users.data?.items.map((u: User) => {
           const deactivated = u.is_active === false;
           const isMe = u.id === me.data?.id;
           return (
-            <div key={u.id} className={`flex items-center gap-3 p-3.5 ${deactivated ? "bg-paper-sunk" : ""}`}>
+            <div key={u.id} className={`flex items-center gap-3 p-3.5 ${deactivated ? "bg-sunken" : ""}`}>
               <div className={deactivated ? "opacity-50" : undefined}>
                 <Avatar user={u} size={28} />
               </div>
               <div className="min-w-0 grow">
-                <div className="truncate text-sm font-medium text-ink">
+                <div className="truncate text-sm font-medium text-primary">
                   {u.display_name || u.email}
-                  {isMe && <span className="ml-2 text-xs font-normal text-graphite-soft">(you)</span>}
+                  {isMe && <span className="ml-2 text-xs font-normal text-tertiary">(you)</span>}
                   {deactivated && (
-                    <span className="ml-2 rounded-full border border-hairline px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+                    <span className="text-caption font-semibold ml-2 rounded-full border border-subtle px-1.5 py-0.5 text-secondary">
                       deactivated
                     </span>
                   )}
                   {u.is_local && (
                     <span
                       title="Created here by an admin. No Omni-Identity login, so this account can be assigned and mentioned but can't sign in."
-                      className="ml-2 rounded-full border border-hairline px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-caps text-graphite-soft"
+                      className="text-caption font-semibold ml-2 rounded-full border border-subtle px-1.5 py-0.5 text-secondary"
                     >
                       local · can&apos;t sign in
                     </span>
                   )}
                 </div>
-                <div className="truncate text-xs text-graphite-soft">{u.email}</div>
+                <div className="truncate text-xs text-tertiary">{u.email}</div>
               </div>
               <RoleSelect
                 value={u.role ?? "member"}
@@ -150,7 +150,7 @@ export function MembersSection() {
                       ? "Restore access for this user"
                       : "Revoke this user's access and API tokens. Their issues and comments stay."
                 }
-                className="shrink-0 rounded-md border border-hairline px-2.5 py-1.5 text-sm text-graphite outline-none hover:text-ink focus-visible:border-blueprint disabled:opacity-40"
+                className="shrink-0 rounded-control border border-subtle px-2.5 py-1.5 text-sm text-secondary hover:text-primary focus-visible:border-accent disabled:opacity-40"
               >
                 {deactivated ? "Reactivate" : "Deactivate"}
               </button>
@@ -180,7 +180,7 @@ function RoleSelect({
       onChange={(e) => onChange(e.target.value)}
       aria-label="Role"
       title={disabled ? "You can't change your own role" : "Change role"}
-      className="shrink-0 rounded-md border border-hairline bg-paper px-2.5 py-1.5 text-sm capitalize text-ink outline-none focus:border-blueprint disabled:opacity-60"
+      className="o-input w-auto shrink-0 capitalize"
     >
       {ROLES.map((r) => (
         <option key={r} value={r}>

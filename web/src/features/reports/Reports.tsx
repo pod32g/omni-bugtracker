@@ -3,17 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type Report } from "../../lib/api";
 import { useProject } from "../../lib/project";
+import { Notice } from "../../components/omni";
 
 /**
  * Reports: the trend view the dashboard cannot give, because the dashboard is entirely
  * point-in-time and nothing there shows a direction.
  *
- * Two series (created, resolved) use the app's own blueprint/resolved tokens. That pair
- * was run through the palette validator: in light mode every check passes (CVD ΔE 26.6
- * deutan, normal-vision 29.9, contrast ≥3:1); in dark mode separation and contrast pass
- * and only the lightness-band check flags, which is about visual weight rather than
- * legibility. Identity is never carried by colour alone regardless — there is a legend
- * and both lines are directly labelled at their right-hand end.
+ * Two series (created, resolved) take Omni UI's categorical series 1 and 2
+ * (chart-theme.md): "resolved" here is a count over time, not a status, so it does not
+ * borrow the ok colour. Identity is never carried by colour alone regardless — there is
+ * a legend and both lines are directly labelled at their right-hand end.
  */
 
 const RANGES: { label: string; days: number }[] = [
@@ -37,10 +36,10 @@ export function Reports() {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 flex flex-wrap items-end justify-between gap-3 border-b border-hairline bg-paper/80 px-4 pb-5 pt-5 backdrop-blur md:px-9 md:pt-7">
+      <div className="sticky top-0 z-10 flex flex-wrap items-end justify-between gap-3 border-b border-subtle bg-surface px-4 pb-5 pt-5 backdrop-blur md:px-9 md:pt-7">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-2xl font-bold leading-none tracking-[-0.02em] text-ink md:text-[30px]">Reports</h1>
-          <p className="font-mono text-xs uppercase tracking-[0.06em] text-graphite">
+          <h1 className="o-page-header__title">Reports</h1>
+          <p className="o-page-header__lead text-sm">
             {projectKey || "no project"} · last {days} days
           </p>
         </div>
@@ -50,10 +49,11 @@ export function Reports() {
             <button
               key={r.days}
               onClick={() => setDays(r.days)}
+              aria-pressed={days === r.days}
               className={`h-8 rounded-full px-3 text-sm transition ${
                 days === r.days
-                  ? "bg-blueprint font-semibold text-paper"
-                  : "border border-hairline text-graphite hover:border-graphite hover:text-ink"
+                  ? "bg-accent font-semibold text-on-accent"
+                  : "border border-subtle text-secondary hover:border-strong hover:text-primary"
               }`}
             >
               {r.label}
@@ -62,9 +62,9 @@ export function Reports() {
         </div>
       </div>
 
-      {report.isLoading && <p className="px-4 py-8 text-sm text-graphite md:px-9">Loading…</p>}
+      {report.isLoading && <p className="px-4 py-8 text-sm text-secondary md:px-9">Loading…</p>}
       {report.isError && (
-        <p className="px-4 py-8 text-sm text-critical md:px-9">{(report.error as Error).message}</p>
+        <Notice status="critical" className="px-4 py-8 md:px-9">{(report.error as Error).message}</Notice>
       )}
 
       {report.data && (
@@ -99,10 +99,10 @@ function Percentiles({ r }: { r: Report }) {
   return (
     <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-lg border border-hairline bg-paper p-4">
-          <p className="font-mono text-[10px] uppercase tracking-caps text-graphite-soft">{t.label}</p>
-          <p className="mt-1.5 text-2xl font-bold text-ink">{t.n === 0 ? "—" : formatHours(t.hours)}</p>
-          <p className="mt-0.5 text-xs text-graphite-soft">
+        <div key={t.label} className="o-card p-4">
+          <p className="text-caption font-semibold text-secondary">{t.label}</p>
+          <p className="mt-1.5 text-2xl font-bold text-primary">{t.n === 0 ? "—" : formatHours(t.hours)}</p>
+          <p className="mt-0.5 text-xs text-tertiary">
             {t.n === 0
               ? "nothing in range"
               : `over ${t.n} ${t.n === 1 ? "issue" : "issues"}`}
@@ -110,7 +110,7 @@ function Percentiles({ r }: { r: Report }) {
                 and presenting them as two statistics implies a spread that was never
                 measured. */}
             {t.n > 0 && t.n < MIN_PERCENTILE_SAMPLE && (
-              <span className="text-graphite-soft"> — too few to be a percentile</span>
+              <span className="text-tertiary"> — too few to be a percentile</span>
             )}
           </p>
         </div>
@@ -151,8 +151,8 @@ function FlowChart({ flow }: { flow: Report["flow"] }) {
       title="Created vs resolved"
       hint="Per week. Lines converging means the backlog is holding; created above resolved means it is growing."
       legend={[
-        { label: "Created", className: "bg-blueprint" },
-        { label: "Resolved", className: "bg-resolved" },
+        { label: "Created", className: "bg-series-1" },
+        { label: "Resolved", className: "bg-series-2" },
       ]}
     >
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="Issues created and resolved per week">
@@ -164,24 +164,24 @@ function FlowChart({ flow }: { flow: Report["flow"] }) {
             x2={w - pad.r}
             y1={y(max * f)}
             y2={y(max * f)}
-            className="stroke-hairline"
+            className="stroke-border-subtle"
             strokeWidth={1}
           />
         ))}
-        <text x={4} y={y(max) + 4} className="fill-graphite-soft text-[10px]">{max}</text>
-        <text x={4} y={y(0) + 4} className="fill-graphite-soft text-[10px]">0</text>
+        <text x={4} y={y(max) + 4} className="fill-text-tertiary text-[10px]">{max}</text>
+        <text x={4} y={y(0) + 4} className="fill-text-tertiary text-[10px]">0</text>
 
-        <path d={path("created")} fill="none" className="stroke-blueprint" strokeWidth={2} strokeLinejoin="round" />
-        <path d={path("resolved")} fill="none" className="stroke-resolved" strokeWidth={2} strokeLinejoin="round" />
+        <path d={path("created")} fill="none" className="stroke-series-1" strokeWidth={2} strokeLinejoin="round" />
+        <path d={path("resolved")} fill="none" className="stroke-series-2" strokeWidth={2} strokeLinejoin="round" />
 
         {/* Direct labels at the right-hand end, so identity survives without the legend.
             Nudged apart when the two series finish at the same value — otherwise a week
             where nothing was created and nothing resolved draws "0 created" straight on
             top of "0 resolved" and neither is readable. */}
-        <text x={w - pad.r + 6} y={y(last.created) + 3 - labelNudge} className="fill-blueprint text-[10px] font-medium">
+        <text x={w - pad.r + 6} y={y(last.created) + 3 - labelNudge} className="fill-series-1 text-[10px] font-medium">
           {last.created} created
         </text>
-        <text x={w - pad.r + 6} y={y(last.resolved) + 3 + labelNudge} className="fill-resolved text-[10px] font-medium">
+        <text x={w - pad.r + 6} y={y(last.resolved) + 3 + labelNudge} className="fill-series-2 text-[10px] font-medium">
           {last.resolved} resolved
         </text>
 
@@ -197,16 +197,16 @@ function FlowChart({ flow }: { flow: Report["flow"] }) {
             />
             {hover === i && (
               <>
-                <line x1={x(i)} x2={x(i)} y1={pad.t} y2={h - pad.b} className="stroke-graphite-soft" strokeWidth={1} />
+                <line x1={x(i)} x2={x(i)} y1={pad.t} y2={h - pad.b} className="stroke-text-tertiary" strokeWidth={1} />
                 {/* A 2px surface ring keeps the marker readable over the line. */}
-                <circle cx={x(i)} cy={y(p.created)} r={4} className="fill-blueprint stroke-paper" strokeWidth={2} />
-                <circle cx={x(i)} cy={y(p.resolved)} r={4} className="fill-resolved stroke-paper" strokeWidth={2} />
+                <circle cx={x(i)} cy={y(p.created)} r={4} className="fill-series-1 stroke-surface" strokeWidth={2} />
+                <circle cx={x(i)} cy={y(p.resolved)} r={4} className="fill-series-2 stroke-surface" strokeWidth={2} />
               </>
             )}
           </g>
         ))}
       </svg>
-      <p className="h-4 font-mono text-[11px] text-graphite">
+      <p className="h-4 font-mono text-[11px] text-secondary">
         {hover !== null
           ? `week of ${flow[hover].period.slice(0, 10)} — ${flow[hover].created} created, ${flow[hover].resolved} resolved`
           : ""}
@@ -239,14 +239,14 @@ function AgeChart({ age }: { age: Report["age"] }) {
       hint="How old the unfinished work is. Anything heavy on the right has been waiting a long time."
     >
       <div className="flex flex-col gap-3">
-        <div className="flex gap-2 pl-20 font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+        <div className="text-caption font-semibold flex gap-2 pl-20 text-secondary">
           {AGE_BUCKETS.map((b) => (
             <span key={b} className="flex-1">{b}</span>
           ))}
         </div>
         {rows.map((sev) => (
           <div key={sev} className="flex items-center gap-2">
-            <span className="w-[72px] shrink-0 text-right text-xs font-medium capitalize text-ink">{sev}</span>
+            <span className="w-[72px] shrink-0 text-right text-xs font-medium capitalize text-primary">{sev}</span>
             {AGE_BUCKETS.map((bucket) => {
               const count = bySeverity.get(sev)?.get(bucket) ?? 0;
               return (
@@ -255,15 +255,15 @@ function AgeChart({ age }: { age: Report["age"] }) {
                   to={`/issues?filter=${encodeURIComponent(`is:open severity:${sev}`)}`}
                   title={`${count} ${sev} open ${bucket}`}
                   aria-label={`${count} ${sev} issues open ${bucket}`}
-                  className="flex h-7 flex-1 items-center rounded bg-panel transition hover:opacity-80"
+                  className="flex h-7 flex-1 items-center rounded bg-sunken transition hover:opacity-80"
                 >
                   {/* 4px rounded data-end anchored to the baseline; the count is a direct
                       label rather than a tooltip-only value. */}
                   <span
-                    className="h-full rounded bg-blueprint/70"
+                    className="h-full rounded bg-series-1"
                     style={{ width: `${Math.max(count === 0 ? 0 : 6, (count / max) * 100)}%` }}
                   />
-                  <span className="pl-1.5 font-mono text-[11px] text-graphite">{count || ""}</span>
+                  <span className="pl-1.5 font-mono text-[11px] text-secondary">{count || ""}</span>
                 </Link>
               );
             })}
@@ -283,15 +283,15 @@ function ThroughputChart({ items }: { items: Report["throughput"] }) {
       <div className="flex flex-col gap-1.5">
         {items.map((t) => (
           <div key={t.name} className="flex items-center gap-2">
-            <span className="w-32 shrink-0 truncate text-right text-xs text-ink" title={t.name}>
+            <span className="w-32 shrink-0 truncate text-right text-xs text-primary" title={t.name}>
               {t.name}
             </span>
             <span className="flex h-6 grow items-center">
               <span
-                className="h-full rounded bg-resolved/70"
+                className="h-full rounded bg-series-1"
                 style={{ width: `${(t.count / max) * 100}%` }}
               />
-              <span className="pl-2 font-mono text-[11px] text-graphite">{t.count}</span>
+              <span className="pl-2 font-mono text-[11px] text-secondary">{t.count}</span>
             </span>
           </div>
         ))}
@@ -312,16 +312,16 @@ function ChartFrame({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-hairline bg-paper p-5">
+    <section className="o-card flex flex-col gap-3 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-ink">{title}</h2>
-          <p className="mt-0.5 text-xs text-graphite-soft">{hint}</p>
+          <h2 className="text-sm font-semibold text-primary">{title}</h2>
+          <p className="mt-0.5 text-xs text-tertiary">{hint}</p>
         </div>
         {legend && (
           <div className="flex items-center gap-3">
             {legend.map((l) => (
-              <span key={l.label} className="flex items-center gap-1.5 text-xs text-graphite">
+              <span key={l.label} className="flex items-center gap-1.5 text-xs text-secondary">
                 <span className={`h-2 w-2 rounded-full ${l.className}`} />
                 {l.label}
               </span>

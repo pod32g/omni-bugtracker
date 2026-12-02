@@ -5,6 +5,7 @@ import { api, type Milestone } from "../../lib/api";
 import { useProject } from "../../lib/project";
 import { EffortNote } from "../../components/Badges";
 import { IconPlus } from "../../components/icons";
+import { Notice, StatusDot, StatusTag } from "../../components/omni";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 
@@ -42,18 +43,18 @@ export function Milestones() {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-hairline bg-paper/80 px-4 md:px-9 pb-5 pt-7 backdrop-blur">
-        <h1 className="text-[30px] font-bold leading-none tracking-[-0.02em] text-ink">Milestones</h1>
-        <p className="font-mono text-xs uppercase tracking-[0.06em] text-graphite">
+      <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-subtle bg-surface px-4 md:px-9 pb-5 pt-7 backdrop-blur">
+        <h1 className="o-page-header__title">Milestones</h1>
+        <p className="o-page-header__lead text-sm">
           {projectKey} · {items.filter((m) => m.state === "open").length} open
         </p>
       </div>
 
       <div className="flex max-w-3xl flex-col gap-6 px-4 md:px-9 py-8">
         {canManage && (
-          <div className="flex items-end gap-3 rounded-lg border border-hairline bg-paper p-4">
+          <div className="o-card flex items-end gap-3 p-4 flex-row">
             <label className="grow text-sm">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold mb-1 block text-secondary">
                 New milestone
               </span>
               <input
@@ -63,36 +64,36 @@ export function Milestones() {
                   if (e.key === "Enter" && title.trim()) create.mutate();
                 }}
                 placeholder="e.g. v1.1, Beta launch"
-                className="w-full rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+                className="o-input w-full"
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold mb-1 block text-secondary">
                 Due (optional)
               </span>
               <input
                 type="date"
                 value={dueOn}
                 onChange={(e) => setDueOn(e.target.value)}
-                className="rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-blueprint"
+                className="o-input w-auto"
               />
             </label>
             <button
               disabled={!title.trim() || create.isPending}
               onClick={() => create.mutate()}
-              className="flex h-10 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+              className="o-btn o-btn--primary gap-1.5"
             >
               <IconPlus size={15} />
               Add
             </button>
           </div>
         )}
-        {create.isError && <p className="text-sm text-critical">{(create.error as Error).message}</p>}
+        {create.isError && <Notice status="critical">{(create.error as Error).message}</Notice>}
 
         <div className="flex flex-col gap-3">
-          {milestones.isLoading && <div className="text-sm text-graphite">Loading…</div>}
+          {milestones.isLoading && <div className="text-sm text-secondary">Loading…</div>}
           {milestones.isSuccess && items.length === 0 && (
-            <div className="rounded-lg border border-dashed border-hairline p-8 text-center text-sm text-graphite-soft">
+            <div className="rounded-card border border-dashed border-subtle p-8 text-center text-sm text-tertiary">
               No milestones yet{canManage ? " — create the first one above." : "."}
             </div>
           )}
@@ -133,39 +134,38 @@ function MilestoneCard({
   const overdue = m.state === "open" && dueStr && dueStr < new Date().toISOString().slice(0, 10);
 
   return (
-    <div className={`flex flex-col gap-3 rounded-lg border border-hairline bg-paper p-5 ${m.state === "closed" ? "opacity-70" : ""}`}>
+    <div className={`o-card flex flex-col gap-3 p-5 ${m.state === "closed" ? "opacity-70" : ""}`}>
       <div className="flex items-center gap-3">
         <Link
           to={`/issues?filter=${encodeURIComponent(`milestone:${m.id}`)}`}
-          className="text-base font-semibold text-ink transition hover:text-blueprint"
+          className="text-base font-semibold text-primary transition hover:text-accent"
         >
           {m.title}
         </Link>
-        <span
-          className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-caps ${
-            m.state === "open" ? "bg-blueprint-soft text-blueprint" : "bg-panel text-graphite"
-          }`}
-        >
+        <StatusTag status={m.state === "open" ? "info" : "neutral"} className="capitalize">
           {m.state}
-        </span>
+        </StatusTag>
         {dueStr && (
-          <span className={`font-mono text-xs ${overdue ? "font-semibold text-critical" : "text-graphite-soft"}`}>
-            due {dueStr}
-            {overdue ? " · overdue" : ""}
-          </span>
+          overdue ? (
+            <StatusDot status="warning" className="font-mono text-xs font-semibold">
+              due {dueStr} · overdue
+            </StatusDot>
+          ) : (
+            <span className="font-mono text-xs text-tertiary">due {dueStr}</span>
+          )
         )}
         <span className="grow" />
         {canManage && (
           <>
             <button
               onClick={onToggle}
-              className="shrink-0 rounded-md border border-hairline px-3 py-1.5 text-sm text-graphite transition hover:border-graphite hover:text-ink"
+              className="o-btn o-btn--secondary shrink-0"
             >
               {m.state === "open" ? "Close" : "Reopen"}
             </button>
             <button
               onClick={onDelete}
-              className="shrink-0 rounded-md border border-hairline px-3 py-1.5 text-sm text-critical transition hover:border-critical"
+              className="o-btn o-btn--secondary shrink-0"
             >
               Delete
             </button>
@@ -173,13 +173,13 @@ function MilestoneCard({
         )}
       </div>
       <div className="flex items-center gap-3">
-        <div className="h-1.5 grow overflow-hidden rounded-full bg-panel">
-          <div className="h-full rounded-full bg-resolved transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-1.5 grow overflow-hidden rounded-full bg-sunken">
+          <div className="h-full rounded-full bg-ok transition-all" style={{ width: `${pct}%` }} />
         </div>
-        <span className="shrink-0 font-mono text-xs text-graphite-soft">
+        <span className="shrink-0 font-mono text-xs text-tertiary">
           {m.closed_issues}/{total} done · {pct}%
         </span>
-        <span className="shrink-0 font-mono text-xs text-graphite-soft">
+        <span className="shrink-0 font-mono text-xs text-tertiary">
           <EffortNote effort={m.effort} />
         </span>
       </div>

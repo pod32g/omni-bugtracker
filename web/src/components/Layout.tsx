@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, GatewayRecheckError, session, type Project, type User } from "../lib/api";
 import { ProjectProvider, useProject } from "../lib/project";
 import { isTypingTarget, useChord, useShortcut } from "../lib/shortcuts";
-import { useTheme } from "../lib/theme";
 import { Avatar } from "./Badges";
+import { Dialog, Notice, ThemeSwitcher } from "./omni";
 import { SearchPalette } from "./SearchPalette";
 import {
   IconBoard,
@@ -17,10 +17,8 @@ import {
   IconLogout,
   IconMark,
   IconMenu,
-  IconMoon,
   IconPlus,
   IconSearch,
-  IconSun,
   IconTag,
   IconTarget,
 } from "./icons";
@@ -85,26 +83,30 @@ export function Layout() {
 
   return (
     <ProjectProvider>
-      {/* App shell: fixed viewport, sidebar stays put, only <main> scrolls (its content
-          grows internally instead of growing the whole page). */}
-      <div className="flex h-screen overflow-hidden bg-mist">
+      <a className="o-skip" href="#content">
+        Skip to content
+      </a>
+      {/* Omni UI's sidebar shell, kept to a fixed viewport: the sidebar stays put and only
+          <main> scrolls. Below md the sidebar is a drawer, so the utilities here undo the
+          bundle's under-900 px stacking (column shell, full-width side, row nav). */}
+      <div className="o-shell o-shell--sidebar h-screen min-h-0 flex-row overflow-hidden">
         {navOpen && (
           <button
             aria-label="Close navigation"
             onClick={() => setNavOpen(false)}
-            className="fixed inset-0 z-30 cursor-default bg-ink/40 md:hidden"
+            className="fixed inset-0 z-30 cursor-default bg-scrim md:hidden"
           />
         )}
         <Sidebar me={me.data} onSearch={() => setSearchOpen(true)} open={navOpen} />
         <div className="flex min-w-0 flex-1 flex-col">
           <MobileBar onOpenNav={() => setNavOpen(true)} onSearch={() => setSearchOpen(true)} />
-          <main className="min-w-0 flex-1 overflow-auto">
+          <main id="content" tabIndex={-1} className="o-shell__main min-w-0 flex-1 overflow-auto p-0">
             <Outlet />
           </main>
         </div>
       </div>
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
-      {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
+      <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
     </ProjectProvider>
   );
 }
@@ -113,36 +115,28 @@ export function Layout() {
 function MobileBar({ onOpenNav, onSearch }: { onOpenNav: () => void; onSearch: () => void }) {
   const unread = useUnread();
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-hairline bg-mist px-3 py-2.5 md:hidden">
-      <button
-        onClick={onOpenNav}
-        aria-label="Open navigation"
-        className="grid h-9 w-9 place-items-center rounded-md text-graphite transition hover:bg-paper hover:text-ink"
-      >
+    <header className="flex shrink-0 items-center gap-2 border-b border-subtle bg-raised px-3 py-2 md:hidden">
+      <button onClick={onOpenNav} aria-label="Open navigation" className="o-btn o-btn--icon text-secondary">
         <IconMenu size={18} />
       </button>
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-blueprint text-paper">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-accent text-on-accent" aria-hidden="true">
         <IconMark size={16} />
       </span>
-      <span className="truncate text-sm font-bold text-ink">Omni BugTracker</span>
+      <span className="truncate text-sm font-bold text-primary">Omni BugTracker</span>
       <span className="grow" />
       <NavLink
         to="/inbox"
         aria-label={unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
-        className="relative grid h-9 w-9 place-items-center rounded-md text-graphite transition hover:bg-paper hover:text-ink"
+        className="o-btn o-btn--icon relative text-secondary"
       >
         <IconInbox size={18} />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-blueprint px-1 font-mono text-[10px] font-semibold text-paper">
+          <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 font-mono text-[11px] font-semibold leading-none text-on-accent">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </NavLink>
-      <button
-        onClick={onSearch}
-        aria-label="Search"
-        className="grid h-9 w-9 place-items-center rounded-md text-graphite transition hover:bg-paper hover:text-ink"
-      >
+      <button onClick={onSearch} aria-label="Search" className="o-btn o-btn--icon text-secondary">
         <IconSearch size={18} />
       </button>
     </header>
@@ -184,7 +178,6 @@ function useUnread() {
 function Sidebar({ me, onSearch, open }: { me?: User; onSearch: () => void; open: boolean }) {
   const { projects, projectKey, current, setProjectKey } = useProject();
   const unread = useUnread();
-  const { theme, toggle } = useTheme();
   const canManage = CAN_MANAGE.has(me?.role ?? "");
   // Shares the ["dashboard"] cache with the Dashboard page — the open count is free here.
   const overview = useQuery({
@@ -197,19 +190,26 @@ function Sidebar({ me, onSearch, open }: { me?: User; onSearch: () => void; open
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-[248px] shrink-0 flex-col overflow-y-auto border-r border-hairline bg-mist px-4 py-6 transition-transform md:static md:translate-x-0 md:overflow-visible md:transition-none ${
+      className={`o-shell__side fixed inset-y-0 left-0 z-40 h-full w-sidebar shrink-0 overflow-y-auto border-b-0 border-r border-solid border-subtle transition-transform md:static md:translate-x-0 md:transition-none ${
         open ? "translate-x-0" : "-translate-x-full"
       }`}
     >
-      <div className="flex items-center gap-2.5 px-2 pt-1">
-        <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-lg bg-blueprint text-paper">
-          <IconMark size={20} />
+      <NavLink to="/" className="o-shell__brand" aria-label="Omni BugTracker, dashboard">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-accent text-on-accent" aria-hidden="true">
+          <IconMark size={18} />
         </span>
-        <div className="flex flex-col">
-          <span className="text-base font-bold leading-tight tracking-[-0.01em] text-ink">Omni BugTracker</span>
-          <span className="font-mono text-[10px] uppercase tracking-caps text-graphite-soft">issues · v1.0</span>
-        </div>
-      </div>
+        <span>
+          <span className="o-shell__brand-name">Omni BugTracker</span>
+          <span className="o-shell__brand-addr">omni/bugtracker</span>
+        </span>
+      </NavLink>
+
+      {/* The omni/ switcher's no-JS baseline: a link to the Omni-Link directory. Not the
+          palette, which would bind ⌘K over the tracker's own search. */}
+      <a className="o-switcher" href="http://omni/" aria-label="Switch product. Current: omni/bugtracker">
+        <span className="o-switcher__prefix">omni/</span>
+        <span className="o-switcher__label">Go to…</span>
+      </a>
 
       <ProjectSwitcher
         projects={projects}
@@ -219,74 +219,63 @@ function Sidebar({ me, onSearch, open }: { me?: User; onSearch: () => void; open
         canManage={canManage}
       />
 
-      <button
-        onClick={onSearch}
-        className="mt-4 flex items-center gap-2.5 rounded-md border border-hairline bg-paper px-2.5 py-2 text-graphite transition hover:border-graphite hover:text-ink"
-      >
-        <span className="grid h-[18px] w-[18px] place-items-center">
-          <IconSearch size={16} />
-        </span>
-        <span className="grow text-left text-sm font-medium">Search</span>
-        <kbd className="rounded border border-hairline bg-panel px-1.5 py-0.5 font-mono text-[10px] text-graphite-soft">
-          ⌘K
-        </kbd>
+      <button onClick={onSearch} className="o-switcher mt-2 w-full">
+        <IconSearch size={16} />
+        <span className="o-switcher__label">Search</span>
+        <kbd className="o-kbd">⌘K</kbd>
       </button>
 
-      <nav className="mt-4 flex grow flex-col gap-0.5">
-        <div className="px-2 pb-2 font-mono text-[10px] font-medium uppercase tracking-caps text-graphite-soft">
+      <nav aria-labelledby="nav-workspace" className="mt-2 flex grow flex-col">
+        <div className="o-shell__group" id="nav-workspace">
           Workspace
         </div>
-        {/* Above Dashboard: what is mine comes before how the project is doing. Left as
-            its own route rather than replacing "/" — swapping somebody's home page out
-            from under them is their call, and it is a one-line change. */}
-        <NavItem to="/my" icon={<IconTarget size={17} />} label="My work" />
-        <NavItem to="/" end icon={<IconDashboard size={17} />} label="Dashboard" />
-        <NavItem
-          to="/inbox"
-          icon={<IconInbox size={17} />}
-          label="Inbox"
-          trailing={unread > 0 ? String(unread) : undefined}
-        />
-        <NavItem
-          to="/issues"
-          icon={<IconTarget size={17} />}
-          label="Issues"
-          trailing={openCount != null ? String(openCount) : undefined}
-        />
-        <NavItem to="/board" icon={<IconBoard size={17} />} label="Board" />
-        <NavItem to="/reports" icon={<IconDashboard size={17} />} label="Reports" />
-        <NavItem to="/iterations" icon={<IconFlag size={17} />} label="Iterations" />
-        <NavItem to="/milestones" icon={<IconFlag size={17} />} label="Milestones" />
-        <NavItem to="/releases" icon={<IconTag size={17} />} label="Releases" />
-        <NavItem to="/settings" icon={<IconGear size={17} />} label="Settings" />
+        <ul className="o-shell__nav flex-col">
+          {/* Above Dashboard: what is mine comes before how the project is doing. Left as
+              its own route rather than replacing "/" — swapping somebody's home page out
+              from under them is their call, and it is a one-line change. */}
+          <NavItem to="/my" icon={<IconTarget size={17} />} label="My work" />
+          <NavItem to="/" end icon={<IconDashboard size={17} />} label="Dashboard" />
+          <NavItem
+            to="/inbox"
+            icon={<IconInbox size={17} />}
+            label="Inbox"
+            trailing={unread > 0 ? String(unread) : undefined}
+            trailingLabel="unread"
+          />
+          <NavItem
+            to="/issues"
+            icon={<IconTarget size={17} />}
+            label="Issues"
+            trailing={openCount != null ? String(openCount) : undefined}
+            trailingLabel="open"
+          />
+          <NavItem to="/board" icon={<IconBoard size={17} />} label="Board" />
+          <NavItem to="/reports" icon={<IconDashboard size={17} />} label="Reports" />
+          <NavItem to="/iterations" icon={<IconFlag size={17} />} label="Iterations" />
+          <NavItem to="/milestones" icon={<IconFlag size={17} />} label="Milestones" />
+          <NavItem to="/releases" icon={<IconTag size={17} />} label="Releases" />
+          <NavItem to="/settings" icon={<IconGear size={17} />} label="Settings" />
+        </ul>
       </nav>
 
-      <div className="mt-auto flex items-center gap-2.5 border-t border-hairline px-2.5 pb-1 pt-3">
+      <ThemeSwitcher className="mt-3 w-full" />
+
+      <div className="o-shell__account mt-2 border-t border-subtle px-1 pt-3">
         <Avatar user={me} size={32} />
         <div className="flex min-w-0 grow flex-col">
-          <span className="truncate text-sm font-semibold leading-tight text-ink">
+          <span className="truncate text-sm font-semibold leading-tight text-primary">
             {me?.display_name || me?.email || "Signed in"}
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-graphite-soft">
-            {(me?.role ?? "member").toUpperCase()}
-          </span>
+          <span className="text-xs capitalize text-secondary">{me?.role ?? "member"}</span>
         </div>
-        <div className="flex items-center gap-0.5">
-          <button
-            onClick={toggle}
-            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="grid h-7 w-7 place-items-center rounded-md text-graphite transition hover:bg-paper hover:text-ink"
-          >
-            {theme === "dark" ? <IconMoon size={16} /> : <IconSun size={16} />}
-          </button>
-          <button
-            onClick={() => session.logout()}
-            title="Sign out"
-            className="grid h-7 w-7 place-items-center rounded-md text-graphite transition hover:bg-paper hover:text-ink"
-          >
-            <IconLogout size={16} />
-          </button>
-        </div>
+        <button
+          onClick={() => session.logout()}
+          title="Sign out"
+          aria-label="Sign out"
+          className="o-btn o-btn--icon text-secondary"
+        >
+          <IconLogout size={16} />
+        </button>
       </div>
     </aside>
   );
@@ -298,29 +287,32 @@ function NavItem({
   icon,
   label,
   trailing,
+  trailingLabel,
 }: {
   to: string;
   end?: boolean;
   icon: ReactNode;
   label: string;
   trailing?: string;
+  /** Read after the count ("18 open"), so the number is not a bare figure to a screen reader. */
+  trailingLabel?: string;
 }) {
+  // NavLink sets aria-current="page" on the active item, which is what o-shell__link styles.
   return (
-    <NavLink
-      to={to}
-      end={end}
-      className={({ isActive }) =>
-        `flex items-center gap-2.5 rounded-md px-2.5 py-2 transition ${
-          isActive
-            ? "bg-blueprint-soft font-semibold text-blueprint"
-            : "font-medium text-graphite hover:bg-paper hover:text-ink"
-        }`
-      }
-    >
-      <span className="grid h-[18px] w-[18px] place-items-center">{icon}</span>
-      <span className="grow text-sm">{label}</span>
-      {trailing != null && <span className="font-mono text-xs font-medium">{trailing}</span>}
-    </NavLink>
+    <li>
+      <NavLink to={to} end={end} className="o-shell__link gap-2.5">
+        <span className="grid h-[18px] w-[18px] place-items-center text-secondary" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="grow text-sm">{label}</span>
+        {trailing != null && (
+          <span className="o-shell__count">
+            {trailing}
+            {trailingLabel && <span className="o-visually-hidden"> {trailingLabel}</span>}
+          </span>
+        )}
+      </NavLink>
+    </li>
   );
 }
 
@@ -343,27 +335,28 @@ function ProjectSwitcher({
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="relative mt-7">
+    <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Switch or create project"
-        className="flex w-full items-center justify-between rounded-md border border-hairline bg-paper px-3 py-2.5 transition hover:border-graphite"
+        aria-expanded={open}
+        className="o-btn o-btn--secondary min-h-control w-full justify-between"
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <span className="rounded-sm bg-blueprint-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-blueprint">
+          <span className="rounded-sm bg-selected px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
             {current?.key ?? "—"}
           </span>
-          <span className="truncate text-sm font-medium text-ink">{current?.name ?? "No project"}</span>
+          <span className="truncate text-sm font-medium text-primary">{current?.name ?? "No project"}</span>
         </span>
-        <IconChevronDown size={14} className="text-graphite" />
+        <IconChevronDown size={14} className="text-secondary" />
       </button>
 
       {open && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-0 top-[46px] z-20 max-h-72 overflow-y-auto rounded-md border border-hairline bg-paper py-1 shadow-lg shadow-ink/10">
+          <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-control border border-subtle bg-surface py-1 shadow-popover">
             {projects.length === 0 && (
-              <div className="px-3 py-2 text-xs text-graphite-soft">No projects yet.</div>
+              <div className="px-3 py-2 text-xs text-tertiary">No projects yet.</div>
             )}
             {projects.map((p) => (
               <button
@@ -372,26 +365,27 @@ function ProjectSwitcher({
                   onChange(p.key);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-panel ${
-                  p.key === projectKey ? "bg-blueprint-soft" : ""
+                aria-current={p.key === projectKey ? "true" : undefined}
+                className={`flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-hover ${
+                  p.key === projectKey ? "bg-selected" : ""
                 }`}
               >
-                <span className="rounded-sm bg-blueprint-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-blueprint">
+                <span className="rounded-sm bg-selected px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
                   {p.key}
                 </span>
-                <span className="truncate text-sm text-ink">{p.name}</span>
+                <span className="truncate text-sm text-primary">{p.name}</span>
               </button>
             ))}
             {canManage && (
               <>
-                {projects.length > 0 && <div className="my-1 border-t border-hairline" />}
+                {projects.length > 0 && <div className="my-1 border-t border-subtle" />}
                 {current && (
                   <button
                     onClick={() => {
                       setOpen(false);
                       navigate(`/projects/${current.key}/settings`);
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-graphite transition hover:bg-panel hover:text-ink"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-secondary transition hover:bg-hover hover:text-primary"
                   >
                     <IconGear size={14} />
                     Project settings
@@ -402,7 +396,7 @@ function ProjectSwitcher({
                     setOpen(false);
                     setCreating(true);
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-blueprint transition hover:bg-panel"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-accent transition hover:bg-hover"
                 >
                   <IconPlus size={14} />
                   New project
@@ -441,53 +435,64 @@ function NewProjectDialog({ onClose, onCreated }: { onClose: () => void; onCreat
   const valid = /^[A-Z][A-Z0-9]{1,9}$/.test(key) && name.trim().length > 0;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-sm rounded-lg border border-hairline bg-paper p-6 shadow-xl shadow-ink/10"
-        onClick={(e) => e.stopPropagation()}
+    <Dialog open onClose={onClose} labelledBy="new-project-title" className="w-full max-w-sm">
+      <form
+        method="dialog"
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid && !create.isPending) create.mutate();
+        }}
       >
-        <h2 className="mb-4 text-lg font-bold text-ink">New project</h2>
-        <label className="mb-3 block">
-          <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">Key</span>
+        <h2 id="new-project-title" className="o-dialog__header m-0">
+          New project
+        </h2>
+        <div className="o-field">
+          <label className="o-field__label" htmlFor="new-project-key">
+            Key
+          </label>
           <input
+            id="new-project-key"
             autoFocus
             value={key}
             onChange={(e) => setKey(e.target.value.toUpperCase())}
             placeholder="API"
             maxLength={10}
-            className="w-full rounded-md border border-hairline bg-paper px-3 py-2 font-mono uppercase text-ink outline-none focus:border-blueprint"
+            aria-describedby="new-project-key-help"
+            className="o-input font-mono uppercase"
           />
-          <span className="mt-1 block text-xs text-graphite-soft">
+          <span className="o-field__help" id="new-project-key-help">
             2–10 uppercase letters/digits; the issue prefix (e.g. API-1).
           </span>
-        </label>
-        <label className="mb-4 block">
-          <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">Name</span>
+        </div>
+        <div className="o-field">
+          <label className="o-field__label" htmlFor="new-project-name">
+            Name
+          </label>
           <input
+            id="new-project-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && valid && !create.isPending) create.mutate();
-            }}
             placeholder="API Service"
-            className="w-full rounded-md border border-hairline bg-paper px-3 py-2 text-ink outline-none focus:border-blueprint"
+            className="o-input"
           />
-        </label>
-        {create.isError && <p className="mb-3 text-sm text-critical">{(create.error as Error).message}</p>}
-        <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="rounded-md px-4 py-2 text-sm text-graphite hover:text-ink">
+        </div>
+        {create.isError && <Notice status="critical">{(create.error as Error).message}</Notice>}
+        <div className="o-dialog__footer mt-0">
+          <button type="button" onClick={onClose} className="o-btn o-btn--secondary">
             Cancel
           </button>
           <button
+            type="submit"
             disabled={!valid || create.isPending}
-            onClick={() => create.mutate()}
-            className="rounded-md bg-blueprint px-4 py-2 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+            aria-busy={create.isPending}
+            className="o-btn o-btn--primary"
           >
             {create.isPending ? "Creating…" : "Create project"}
           </button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Dialog>
   );
 }
 
@@ -502,55 +507,49 @@ const SHORTCUTS: { keys: string; what: string }[] = [
   { keys: "?", what: "This list" },
 ];
 
-function ShortcutHelp({ onClose }: { onClose: () => void }) {
+function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-md rounded-lg border border-hairline bg-paper p-6 shadow-xl shadow-ink/10"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">Keyboard shortcuts</h2>
-          <button onClick={onClose} className="text-graphite transition hover:text-ink">
-            ✕
-          </button>
-        </div>
-        <dl className="flex flex-col gap-2.5">
-          {SHORTCUTS.map((s) => (
-            <div key={s.keys} className="flex items-baseline gap-3">
-              <dt className="w-52 shrink-0 font-mono text-xs text-graphite">{s.keys}</dt>
-              <dd className="text-sm text-ink">{s.what}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-4 text-xs text-graphite-soft">
-          Shortcuts are off while a text field has focus.
-        </p>
+    <Dialog open={open} onClose={onClose} labelledBy="shortcuts-title" className="w-full max-w-md">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="shortcuts-title" className="o-dialog__header m-0">
+          Keyboard shortcuts
+        </h2>
+        <button onClick={onClose} aria-label="Close" className="o-btn o-btn--icon o-btn--quiet text-secondary">
+          ✕
+        </button>
       </div>
-    </div>
+      <dl className="o-kv">
+        {SHORTCUTS.map((s) => (
+          <div key={s.keys}>
+            <dt className="font-mono text-xs">{s.keys}</dt>
+            <dd className="text-sm">{s.what}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="o-caption mb-0 mt-4">Shortcuts are off while a text field has focus.</p>
+    </Dialog>
   );
 }
 
 function Centered({ children }: { children: ReactNode }) {
-  return <div className="grid min-h-screen place-items-center bg-paper text-graphite">{children}</div>;
+  return <div className="grid min-h-screen place-items-center bg-app text-secondary">{children}</div>;
 }
 
 function SignIn() {
   return (
-    <div className="grid min-h-screen place-items-center bg-panel">
-      <div className="w-80 rounded-lg border border-hairline bg-paper p-8 text-center">
-        <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-lg bg-blueprint text-paper">
-          <IconMark size={26} />
+    <main className="o-signin-page">
+      <div className="o-signin text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-card bg-accent text-on-accent" aria-hidden="true">
+          <IconMark size={30} />
+        </span>
+        <div>
+          <h1 className="o-signin__title">Omni BugTracker</h1>
+          <p className="o-signin__subtitle">Sign in with your Omni account to continue.</p>
         </div>
-        <h1 className="text-lg font-bold text-ink">Omni BugTracker</h1>
-        <p className="mb-6 mt-1 text-sm text-graphite">Sign in with your Omni account to continue.</p>
-        <button
-          onClick={() => session.login()}
-          className="w-full rounded-md bg-blueprint px-4 py-2 font-semibold text-paper transition hover:opacity-90"
-        >
+        <button onClick={() => session.login()} className="o-btn o-btn--primary o-btn--block">
           Sign in with Omni-Identity
         </button>
       </div>
-    </div>
+    </main>
   );
 }

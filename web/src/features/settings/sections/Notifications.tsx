@@ -57,12 +57,12 @@ export function NotificationsSection() {
       }
     >
       <ErrorLine error={prefs.error} />
-      <div className="flex flex-col divide-y divide-hairline">
+      <div className="flex flex-col divide-y divide-subtle">
         {EVENT_LABELS.map(([event, label]) => (
           <div key={event} className="flex items-center gap-3 py-2">
-            <span className="min-w-0 grow text-sm text-ink">{label}</span>
+            <span className="min-w-0 grow text-sm text-primary">{label}</span>
             {channels[event] !== defaults[event] && (
-              <span className="shrink-0 font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold shrink-0 text-secondary">
                 changed
               </span>
             )}
@@ -71,7 +71,7 @@ export function NotificationsSection() {
               disabled={save.isPending}
               onChange={(e) => save.mutate({ ...channels, [event]: e.target.value })}
               aria-label={label}
-              className="h-8 shrink-0 rounded-md border border-hairline bg-paper px-2 text-sm text-ink outline-none focus:border-blueprint disabled:opacity-60"
+              className="o-input w-auto shrink-0"
             >
               {CHANNELS.map(([v, l]) => (
                 <option key={v} value={v}>

@@ -68,7 +68,7 @@ export function LabelsSection() {
             value={projectKey}
             onChange={(e) => setScope(e.target.value)}
             aria-label="Project"
-            className="h-9 rounded-md border border-hairline bg-paper px-2.5 text-sm text-ink outline-none focus:border-blueprint"
+            className="o-input w-auto"
           >
             {projects.map((p) => (
               <option key={p.key} value={p.key}>
@@ -86,7 +86,7 @@ export function LabelsSection() {
           onChange={(e) => setColor(e.target.value)}
           aria-label="Label colour"
           title="Label colour"
-          className="h-[38px] w-12 shrink-0 cursor-pointer rounded-md border border-hairline bg-paper p-1"
+          className="h-[38px] w-12 shrink-0 cursor-pointer rounded-control border border-subtle bg-surface p-1"
         />
         <input
           value={name}
@@ -101,7 +101,7 @@ export function LabelsSection() {
         <button
           disabled={!name.trim() || !projectKey || create.isPending}
           onClick={() => create.mutate()}
-          className="h-[38px] rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary"
         >
           Add label
         </button>
@@ -110,10 +110,10 @@ export function LabelsSection() {
       <ErrorLine error={del.error} />
       <ErrorLine error={merge.error} />
 
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {labels.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {labels.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {labels.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">No labels in {projectKey} yet.</div>
+          <div className="p-4 text-sm text-tertiary">No labels in {projectKey} yet.</div>
         )}
         {items.map((l) => (
           <div key={l.id} className="flex flex-col">
@@ -121,19 +121,19 @@ export function LabelsSection() {
                 min-w-0 name column crushed the name to one letter on a phone. */}
             <div className="flex flex-wrap items-center gap-3 p-3.5">
               <span
-                className="h-3 w-3 shrink-0 rounded-full border border-hairline"
+                className="h-3 w-3 shrink-0 rounded-full border border-subtle"
                 style={{ backgroundColor: l.color }}
               />
               <div className="min-w-[10rem] grow basis-0">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-medium text-ink">{l.name}</span>
+                  <span className="truncate text-sm font-medium text-primary">{l.name}</span>
                   {l.is_global && (
-                    <span className="shrink-0 rounded-sm bg-panel px-1 py-0.5 font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+                    <span className="text-caption font-semibold shrink-0 rounded-sm bg-sunken px-1 py-0.5 text-secondary">
                       global
                     </span>
                   )}
                 </div>
-                <div className="truncate font-mono text-xs text-graphite-soft">
+                <div className="truncate font-mono text-xs text-tertiary">
                   {l.issue_count === 0 ? "unused" : `${l.issue_count} issue${l.issue_count === 1 ? "" : "s"}`}
                   {l.description ? ` · ${l.description}` : ""}
                 </div>
@@ -214,14 +214,14 @@ function LabelEditor({
   const [description, setDescription] = useState(label.description ?? "");
 
   return (
-    <div className="flex flex-col gap-2 border-t border-hairline bg-panel/50 p-3.5">
+    <div className="flex flex-col gap-2 border-t border-subtle bg-raised p-3.5">
       <div className="flex flex-wrap items-end gap-2">
         <input
           type="color"
           value={color}
           onChange={(e) => setColor(e.target.value)}
           aria-label="Label colour"
-          className="h-[38px] w-12 shrink-0 cursor-pointer rounded-md border border-hairline bg-paper p-1"
+          className="h-[38px] w-12 shrink-0 cursor-pointer rounded-control border border-subtle bg-surface p-1"
         />
         <input
           value={name}
@@ -239,11 +239,11 @@ function LabelEditor({
         <button
           disabled={!name.trim() || pending}
           onClick={() => onSave({ name: name.trim(), color, description: description.trim() })}
-          className="h-[38px] rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary"
         >
           {pending ? "Saving…" : "Save label"}
         </button>
-        <button onClick={onCancel} className="h-[38px] px-3 text-sm text-graphite transition hover:text-ink">
+        <button onClick={onCancel} className="o-btn o-btn--secondary">
           Cancel
         </button>
       </div>
@@ -270,15 +270,15 @@ function MergePicker({
   const [target, setTarget] = useState(candidates[0]?.id ?? "");
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-hairline bg-panel/50 p-3.5 text-sm">
+    <div className="flex flex-wrap items-center gap-2 border-t border-subtle bg-raised p-3.5 text-sm">
       {candidates.length === 0 ? (
-        <span className="text-graphite-soft">
+        <span className="text-tertiary">
           Nothing to merge into — “{label.name}” is the only {label.is_global ? "global " : ""}label here.
         </span>
       ) : (
         <>
-          <span className="text-graphite">
-            Move every issue tagged <span className="font-medium text-ink">{label.name}</span> to
+          <span className="text-secondary">
+            Move every issue tagged <span className="font-medium text-primary">{label.name}</span> to
           </span>
           <select
             value={target}
@@ -306,13 +306,13 @@ function MergePicker({
               )
                 onMerge(target);
             }}
-            className="h-[38px] rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+            className="o-btn o-btn--primary"
           >
             {pending ? "Merging…" : "Merge"}
           </button>
         </>
       )}
-      <button onClick={onCancel} className="h-[38px] px-3 text-sm text-graphite transition hover:text-ink">
+      <button onClick={onCancel} className="o-btn o-btn--secondary">
         Cancel
       </button>
     </div>

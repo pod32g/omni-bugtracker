@@ -43,28 +43,28 @@ export function TokensSection() {
       description={
         <>
           Call the API with a token as{" "}
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-ink">Authorization: Bearer obt_…</code>.
+          <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-primary">Authorization: Bearer obt_…</code>.
           A token authenticates as your account. Leave the scopes empty and it inherits your role in full; tick
           scopes to restrict it — scopes can only narrow what your role already allows.
         </>
       }
     >
       {created && (
-        <div className="flex flex-col gap-2 rounded-md border border-resolved-border bg-resolved-soft p-4">
-          <span className="font-mono text-[10px] font-medium uppercase tracking-caps text-resolved">
+        <div className="flex flex-col gap-2 rounded-control border border-ok bg-ok-wash p-4">
+          <span className="text-caption font-semibold text-ok">
             New token — copy it now, you won't see it again
           </span>
           <div className="flex items-center gap-2">
-            <code className="grow overflow-x-auto rounded-md border border-hairline bg-paper px-3 py-2 font-mono text-sm text-ink">
+            <code className="grow overflow-x-auto rounded-control border border-subtle bg-surface px-3 py-2 font-mono text-sm text-primary">
               {created}
             </code>
             <button
               onClick={copy}
-              className="shrink-0 rounded-md bg-blueprint px-3 py-2 text-sm font-semibold text-paper transition hover:opacity-90"
+              className="o-btn o-btn--primary shrink-0"
             >
               {copied ? "Copied" : "Copy"}
             </button>
-            <button onClick={() => setCreated(null)} className="shrink-0 px-2 text-sm text-graphite hover:text-ink">
+            <button onClick={() => setCreated(null)} className="o-btn o-btn--secondary shrink-0">
               Done
             </button>
           </div>
@@ -87,14 +87,14 @@ export function TokensSection() {
         <button
           disabled={!name.trim() || create.isPending}
           onClick={() => create.mutate()}
-          className="flex h-10 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary gap-1.5"
         >
           <IconPlus size={15} />
           {create.isPending ? "Creating…" : "Create token"}
         </button>
       </div>
       <div className="flex flex-col gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+        <span className="text-caption font-semibold text-secondary">
           Scopes {scopes.length === 0 && "· none selected (full access as you)"}
         </span>
         <div className="flex flex-wrap gap-1.5">
@@ -104,10 +104,11 @@ export function TokensSection() {
               <button
                 key={sc}
                 onClick={() => setScopes((cur) => (on ? cur.filter((v) => v !== sc) : [...cur, sc]))}
+                aria-pressed={on}
                 className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition ${
                   on
-                    ? "border-blueprint bg-blueprint-soft text-blueprint"
-                    : "border-hairline text-graphite-soft hover:border-graphite hover:text-graphite"
+                    ? "border-accent bg-selected text-accent"
+                    : "border-subtle text-tertiary hover:border-strong hover:text-secondary"
                 }`}
               >
                 {sc}
@@ -118,14 +119,14 @@ export function TokensSection() {
       </div>
       <ErrorLine error={create.error} />
 
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {tokens.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
-        {tokens.isSuccess && items.length === 0 && <div className="p-4 text-sm text-graphite-soft">No tokens yet.</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {tokens.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
+        {tokens.isSuccess && items.length === 0 && <div className="p-4 text-sm text-tertiary">No tokens yet.</div>}
         {items.map((t) => (
           <div key={t.id} className="flex items-center gap-3 p-3.5">
             <div className="grow">
-              <div className="text-sm font-medium text-ink">{t.name}</div>
-              <div className="font-mono text-xs text-graphite-soft">
+              <div className="text-sm font-medium text-primary">{t.name}</div>
+              <div className="font-mono text-xs text-tertiary">
                 created {timeAgo(t.created_at)} ·{" "}
                 {t.last_used_at ? `last used ${timeAgo(t.last_used_at)}` : "never used"} ·{" "}
                 {t.scopes?.length ? t.scopes.join(" ") : "full access"}
@@ -137,7 +138,7 @@ export function TokensSection() {
                 if (window.confirm(`Revoke "${t.name}"? Any client using it stops working immediately.`))
                   revoke.mutate(t.id);
               }}
-              className="shrink-0 rounded-md border border-hairline px-3 py-1.5 text-sm text-critical transition hover:border-critical disabled:opacity-50"
+              className="o-btn o-btn--secondary shrink-0"
             >
               Revoke
             </button>

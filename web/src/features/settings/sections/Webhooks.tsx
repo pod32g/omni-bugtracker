@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api";
 import { timeAgo } from "../../../lib/activity";
 import { Card, ErrorLine, dangerButtonClass, inputClass, quietButtonClass } from "../ui";
+import { StatusDot, type Status } from "../../../components/omni";
 
 // Outbound webhooks admin: create, toggle, delete, and inspect deliveries.
 export function WebhooksSection() {
@@ -42,7 +43,7 @@ export function WebhooksSection() {
       description={
         <>
           POST issue events to external services. Payloads are JSON; when a secret is set, requests carry an{" "}
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-ink">X-OBT-Signature</code> HMAC-SHA256
+          <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-primary">X-OBT-Signature</code> HMAC-SHA256
           header. Failed deliveries retry with backoff (8 attempts).
         </>
       }
@@ -70,24 +71,24 @@ export function WebhooksSection() {
         <button
           disabled={!/^https?:\/\//.test(url.trim()) || create.isPending}
           onClick={() => create.mutate()}
-          className="h-[38px] rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary"
         >
           Add
         </button>
       </div>
       <ErrorLine error={create.error} />
 
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
         {hooks.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">No webhooks yet.</div>
+          <div className="p-4 text-sm text-tertiary">No webhooks yet.</div>
         )}
         {items.map((w) => (
           <div key={w.id} className="flex flex-col">
             <div className="flex items-center gap-3 p-3.5">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${w.is_active ? "bg-resolved" : "bg-hairline"}`} />
+              <span className={`h-2 w-2 shrink-0 rounded-full ${w.is_active ? "bg-ok" : "bg-border-subtle"}`} />
               <div className="min-w-0 grow">
-                <div className="truncate font-mono text-sm text-ink">{w.url}</div>
-                <div className="font-mono text-xs text-graphite-soft">
+                <div className="truncate font-mono text-sm text-primary">{w.url}</div>
+                <div className="font-mono text-xs text-tertiary">
                   {w.events.length ? w.events.join(", ") : "all events"}
                   {w.project_key ? ` · ${w.project_key}` : " · all projects"}
                   {w.has_secret ? " · signed" : ""}
@@ -131,20 +132,23 @@ function DeliveryLog({ webhookId }: { webhookId: string }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["webhook-deliveries", webhookId] }),
   });
   const items = deliveries.data?.items ?? [];
-  const tone: Record<string, string> = {
-    success: "text-resolved",
-    failed: "text-critical",
-    dead: "text-critical",
-    pending: "text-graphite-soft",
+  // failed is retried, so it is a warning; dead has given up.
+  const tone: Record<string, Status> = {
+    success: "ok",
+    failed: "warning",
+    dead: "critical",
+    pending: "neutral",
   };
   return (
-    <div className="flex flex-col gap-1 border-t border-hairline bg-panel/50 px-4 py-3">
-      {items.length === 0 && <span className="text-xs text-graphite-soft">No deliveries yet.</span>}
+    <div className="flex flex-col gap-1 border-t border-subtle bg-raised px-4 py-3">
+      {items.length === 0 && <span className="text-xs text-tertiary">No deliveries yet.</span>}
       {items.map((d) => (
         <div key={d.id} className="flex items-center gap-3 font-mono text-xs">
-          <span className={`w-16 font-semibold uppercase ${tone[d.status]}`}>{d.status}</span>
-          <span className="w-40 truncate text-graphite">{d.event_type}</span>
-          <span className="text-graphite-soft">
+          <StatusDot status={tone[d.status] ?? "neutral"} className="w-20 shrink-0">
+            {d.status}
+          </StatusDot>
+          <span className="w-40 truncate text-secondary">{d.event_type}</span>
+          <span className="text-tertiary">
             {d.response_code ? `HTTP ${d.response_code}` : "—"} · try {d.attempt} · {timeAgo(d.created_at)}
           </span>
           <span className="grow" />
@@ -152,7 +156,7 @@ function DeliveryLog({ webhookId }: { webhookId: string }) {
             <button
               disabled={redeliver.isPending}
               onClick={() => redeliver.mutate(d.id)}
-              className="text-blueprint hover:underline disabled:opacity-50"
+              className="text-accent hover:underline disabled:opacity-50"
             >
               Redeliver
             </button>

@@ -53,7 +53,7 @@ function PersonalViews() {
         <>
           Named filters, private to you. Share one into a project to make it the team's — the view keeps its author
           and creation date, and stops being yours to edit alone. Build new ones from the{" "}
-          <Link to="/issues" className="text-blueprint hover:underline">
+          <Link to="/issues" className="text-accent hover:underline">
             issue list
           </Link>
           .
@@ -62,10 +62,10 @@ function PersonalViews() {
     >
       <ErrorLine error={del.error} />
       <ErrorLine error={share.error} />
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {views.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {views.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {views.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">No saved views yet.</div>
+          <div className="p-4 text-sm text-tertiary">No saved views yet.</div>
         )}
         {items.map((v) => (
           <div key={v.id} className="flex flex-col">
@@ -73,12 +73,12 @@ function PersonalViews() {
                 column left nothing but an initial on a phone. */}
             <div className="flex flex-wrap items-center gap-3 p-3.5">
               <div className="min-w-[10rem] grow basis-0">
-                <div className="truncate text-sm font-medium text-ink">{v.name}</div>
-                <code className="block truncate font-mono text-xs text-graphite-soft">{v.query}</code>
+                <div className="truncate text-sm font-medium text-primary">{v.name}</div>
+                <code className="block truncate font-mono text-xs text-tertiary">{v.query}</code>
               </div>
               <Link
                 to={`/issues?filter=${encodeURIComponent(v.query)}`}
-                className="shrink-0 text-sm text-blueprint hover:underline"
+                className="shrink-0 text-sm text-accent hover:underline"
               >
                 Open
               </Link>
@@ -144,30 +144,30 @@ function SharedViews() {
     >
       <ErrorLine error={views.error} />
       <ErrorLine error={del.error} />
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {views.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {views.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {views.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">No shared views yet.</div>
+          <div className="p-4 text-sm text-tertiary">No shared views yet.</div>
         )}
         {items.map((v) => (
           <div key={v.id} className="flex flex-col">
             <div className="flex flex-wrap items-center gap-3 p-3.5">
-              <span className="shrink-0 rounded-sm bg-panel px-1.5 py-0.5 font-mono text-[10px] text-graphite">
+              <span className="shrink-0 rounded-sm bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-secondary">
                 {v.project_key || "—"}
               </span>
               <div className="min-w-[10rem] grow basis-0">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-medium text-ink">{v.name}</span>
+                  <span className="truncate text-sm font-medium text-primary">{v.name}</span>
                   {v.is_default && (
-                    <span className="shrink-0 font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+                    <span className="text-caption font-semibold shrink-0 text-secondary">
                       default
                     </span>
                   )}
                 </div>
-                <code className="block truncate font-mono text-xs text-graphite-soft">{v.query}</code>
+                <code className="block truncate font-mono text-xs text-tertiary">{v.query}</code>
               </div>
               {v.author && (
-                <span className="hidden shrink-0 text-xs text-graphite-soft sm:block">
+                <span className="hidden shrink-0 text-xs text-tertiary sm:block">
                   {v.author.display_name || v.author.email}
                 </span>
               )}
@@ -218,7 +218,7 @@ function ViewEditor({
   const [query, setQuery] = useState(view.query);
 
   return (
-    <div className="flex flex-col gap-2 border-t border-hairline bg-panel/50 p-3.5">
+    <div className="flex flex-col gap-2 border-t border-subtle bg-raised p-3.5">
       <div className="flex flex-wrap items-end gap-2">
         <input
           value={name}
@@ -235,11 +235,11 @@ function ViewEditor({
         <button
           disabled={!name.trim() || !query.trim() || pending}
           onClick={() => onSave({ name: name.trim(), query: query.trim() })}
-          className="h-[38px] rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary"
         >
           {pending ? "Saving…" : "Save view"}
         </button>
-        <button onClick={onCancel} className="h-[38px] px-3 text-sm text-graphite transition hover:text-ink">
+        <button onClick={onCancel} className="o-btn o-btn--secondary">
           Cancel
         </button>
       </div>
@@ -279,7 +279,7 @@ function ShareControl({
         setOpen(false);
       }}
       onBlur={() => setOpen(false)}
-      className="h-[34px] shrink-0 rounded-md border border-hairline bg-paper px-2 text-sm text-ink outline-none focus:border-blueprint"
+      className="o-input w-auto shrink-0"
     >
       <option value="">Share into…</option>
       {projects.map((k) => (

@@ -27,6 +27,7 @@ import {
 import { IconArrowDown, IconLabelLines, IconPlus, IconSearch } from "../../components/icons";
 import { BulkBar } from "../../components/BulkBar";
 import { NewIssueForm } from "./NewIssueForm";
+import { Notice } from "../../components/omni";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 const PAGE_SIZE = 50;
@@ -196,27 +197,33 @@ export function IssueList() {
   return (
     <div>
       {/* Topbar */}
-      <div className="sticky top-0 z-10 flex flex-wrap items-end justify-between gap-3 border-b border-hairline bg-paper/80 px-4 pb-5 pt-5 backdrop-blur md:px-9 md:pt-7">
+      <div className="sticky top-0 z-10 flex flex-wrap items-end justify-between gap-3 border-b border-subtle bg-surface px-4 pb-5 pt-5 backdrop-blur md:px-9 md:pt-7">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-2xl font-bold leading-none tracking-[-0.02em] text-ink md:text-[30px]">Issues</h1>
-          <p className="font-mono text-xs uppercase tracking-[0.06em] text-graphite">{subtitle}</p>
+          <h1 className="o-page-header__title">Issues</h1>
+          <p className="o-page-header__lead text-sm">{subtitle}</p>
         </div>
         <div className="flex w-full items-center gap-2 md:w-auto md:gap-3">
-          <label className="flex h-10 min-w-0 grow items-center gap-2 rounded-md border border-hairline bg-paper px-3 focus-within:border-blueprint md:w-[280px] md:grow-0">
-            <IconSearch size={16} className="text-graphite" />
+          {/* Omni UI's field with a prefix (the icon) and a suffix (the key hint). */}
+          <div className="o-field__control min-w-0 grow md:w-[280px] md:grow-0">
+            <span className="o-field__prefix" aria-hidden="true">
+              <IconSearch size={16} />
+            </span>
             <input
               ref={searchRef}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Search issues…"
-              className="grow bg-transparent text-sm text-ink outline-none placeholder:text-graphite-soft"
+              aria-label="Filter issues"
+              className="o-input"
             />
-            <span className="rounded-sm border border-hairline px-1.5 py-px font-mono text-xs text-graphite-soft">/</span>
-          </label>
+            <span className="o-field__suffix font-mono text-xs" aria-hidden="true">
+              /
+            </span>
+          </div>
           <button
             onClick={() => setShowNewIssue(true)}
             disabled={!projectKey}
-            className="flex h-10 shrink-0 items-center gap-1.5 rounded-md bg-blueprint px-3 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50 md:px-4"
+            className="o-btn o-btn--primary shrink-0 gap-1.5"
           >
             <IconPlus size={15} />
             <span className="hidden sm:inline">New issue</span>
@@ -225,7 +232,7 @@ export function IssueList() {
       </div>
 
       {!hasProjects && !projects.length && (
-        <div className="m-9 rounded-lg border border-hairline bg-panel p-6 text-sm text-graphite">
+        <div className="m-9 rounded-card border border-subtle bg-sunken p-6 text-sm text-secondary">
           No projects yet.{" "}
           {canManage
             ? "Create one from the project switcher in the sidebar."
@@ -236,7 +243,7 @@ export function IssueList() {
       {hasProjects && (
         <>
           {/* Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-hairline bg-paper/80 px-4 md:px-9 py-2.5 backdrop-blur">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-subtle bg-surface px-4 md:px-9 py-2.5 backdrop-blur">
             <div className="flex flex-wrap items-center gap-2">
               {QUICK_FILTERS.map((q) => {
                 const active = filter === q.filter;
@@ -244,23 +251,24 @@ export function IssueList() {
                   <button
                     key={q.label}
                     onClick={() => setFilter(q.filter)}
+                    aria-pressed={active}
                     className={`flex h-[26px] items-center rounded-full px-3 text-[13px] transition ${
                       active
-                        ? "bg-blueprint font-semibold text-paper"
-                        : "border border-hairline font-medium text-graphite hover:border-graphite hover:text-ink"
+                        ? "bg-accent font-semibold text-on-accent"
+                        : "border border-subtle font-medium text-secondary hover:border-strong hover:text-primary"
                     }`}
                   >
                     {q.label}
                   </button>
                 );
               })}
-              <span className="mx-1 h-5 w-px bg-hairline" />
+              <span className="mx-1 h-5 w-px bg-border-subtle" />
               <button
                 onClick={() => {
                   setFilter((f) => (f ? `${f} label:` : "label:"));
                   searchRef.current?.focus();
                 }}
-                className="flex h-[26px] items-center gap-1.5 rounded-full border border-dashed border-hairline px-2.5 text-graphite-soft transition hover:border-graphite hover:text-graphite"
+                className="flex h-[26px] items-center gap-1.5 rounded-full border border-dashed border-subtle px-2.5 text-tertiary transition hover:border-strong hover:text-secondary"
               >
                 <IconLabelLines size={13} />
                 <span className="font-mono text-xs">label:</span>
@@ -269,7 +277,7 @@ export function IssueList() {
               <SavedSearches filter={filter} projectKey={projectKey} canManage={canManage} onApply={setFilter} />
             </div>
             <div className="flex items-center gap-3 md:gap-4">
-              <span className="font-mono text-xs text-graphite">
+              <span className="font-mono text-xs text-secondary">
                 {total} {total === 1 ? "issue" : "issues"}
               </span>
               <EffortSummary effort={effort} />
@@ -279,7 +287,7 @@ export function IssueList() {
           </div>
 
           {/* Column header */}
-          <div className="flex items-center gap-2 border-b border-hairline bg-panel px-4 py-2.5 sm:gap-4 md:px-9">
+          <div className="flex items-center gap-2 border-b border-subtle bg-sunken px-4 py-2.5 sm:gap-4 md:px-9">
             <span className="flex w-4 shrink-0 justify-center">
               <input
                 type="checkbox"
@@ -288,7 +296,7 @@ export function IssueList() {
                 onChange={(e) =>
                   setSelected(e.target.checked ? new Set(items.map((i) => i.id)) : new Set())
                 }
-                className="accent-blueprint"
+                className="accent-accent"
               />
             </span>
             <Lane className="w-3" />
@@ -302,9 +310,11 @@ export function IssueList() {
           </div>
 
           {/* Rows */}
-          {issues.isLoading && <div className="px-4 md:px-9 py-8 text-sm text-graphite">Loading…</div>}
+          {issues.isLoading && <div className="px-4 md:px-9 py-8 text-sm text-secondary">Loading…</div>}
           {issues.isError && (
-            <div className="px-4 md:px-9 py-8 text-sm text-critical">{(issues.error as Error).message}</div>
+            <div className="px-4 md:px-9 py-8">
+          <Notice status="critical" inline={false}>{(issues.error as Error).message}</Notice>
+        </div>
           )}
           {items.map((issue, index) => (
             <IssueRow
@@ -317,20 +327,20 @@ export function IssueList() {
             />
           ))}
           {issues.isSuccess && items.length === 0 && (
-            <div className="px-4 md:px-9 py-10 text-sm text-graphite-soft">No issues match this filter.</div>
+            <div className="px-4 md:px-9 py-10 text-sm text-tertiary">No issues match this filter.</div>
           )}
 
           {/* Footer */}
           {items.length > 0 && (
             <div className="flex items-center justify-between px-4 md:px-9 py-4">
-              <span className="font-mono text-xs text-graphite-soft">
+              <span className="font-mono text-xs text-tertiary">
                 Showing {items.length} of {total} {total === 1 ? "issue" : "issues"}
               </span>
               {issues.hasNextPage && (
                 <button
                   onClick={() => issues.fetchNextPage()}
                   disabled={issues.isFetchingNextPage}
-                  className="flex items-center gap-1.5 font-semibold text-blueprint transition hover:opacity-80 disabled:opacity-50"
+                  className="flex items-center gap-1.5 font-semibold text-accent transition hover:opacity-80 disabled:opacity-50"
                 >
                   {issues.isFetchingNextPage ? "Loading…" : "Load more"}
                   <IconArrowDown size={13} />
@@ -365,7 +375,7 @@ export function IssueList() {
 
 function Lane({ className = "", children }: { className?: string; children?: React.ReactNode }) {
   return (
-    <span className={`shrink-0 font-mono text-[10px] font-medium uppercase tracking-caps text-graphite-soft ${className}`}>
+    <span className={`text-caption font-semibold shrink-0 text-secondary ${className}`}>
       {children}
     </span>
   );
@@ -388,9 +398,9 @@ function IssueRow({
     <Link
       ref={rowRef}
       to={`/issues/${issue.key}`}
-      className={`flex items-center gap-2 border-b border-hairline px-4 py-2 transition hover:bg-panel/60 sm:gap-4 md:px-9 ${
-        selected ? "bg-blueprint-soft/40" : ""
-      } ${focused ? "bg-panel ring-1 ring-inset ring-blueprint" : ""}`}
+      className={`flex items-center gap-2 border-b border-subtle px-4 py-2 transition hover:bg-hover sm:gap-4 md:px-9 ${
+        selected ? "bg-selected" : ""
+      } ${focused ? "bg-sunken ring-1 ring-inset ring-focus" : ""}`}
     >
       <span
         className="flex w-4 shrink-0 justify-center"
@@ -400,7 +410,7 @@ function IssueRow({
           onToggle();
         }}
       >
-        <input type="checkbox" aria-label={`Select ${issue.key}`} checked={selected} readOnly className="accent-blueprint" />
+        <input type="checkbox" aria-label={`Select ${issue.key}`} checked={selected} readOnly className="accent-accent" />
       </span>
       <div className="flex w-3 shrink-0 justify-center">
         <SeverityBar severity={issue.severity} />
@@ -408,14 +418,14 @@ function IssueRow({
       {/* whitespace-nowrap and a *minimum* width rather than a fixed one: a fixed
           88px wrapped "RECORDER-107" onto a second line, making every row in that
           project half again as tall. Long keys now nudge the title instead. */}
-      <span className="shrink-0 whitespace-nowrap font-mono text-sm font-medium text-blueprint sm:min-w-[88px]">
+      <span className="shrink-0 whitespace-nowrap font-mono text-sm font-medium text-accent sm:min-w-[88px]">
         {issue.key}
       </span>
       {/* One line from lg up, two below it. The metadata used to sit on its own line
           always, which made every row ~60px: on a 44-issue project that is eight rows
           per screen where twelve fit. The title still gets whatever width is left. */}
       <div className="flex min-w-0 grow flex-col gap-1 lg:flex-row lg:items-center lg:gap-3">
-        <span className="truncate text-[15px] font-medium leading-tight text-ink lg:min-w-0 lg:grow">
+        <span className="truncate text-[15px] font-medium leading-tight text-primary lg:min-w-0 lg:grow">
           {issue.title}
         </span>
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 overflow-hidden">
@@ -446,7 +456,7 @@ function IssueRow({
       <div className="w-[88px] shrink-0 sm:w-[132px]">
         <StatusPill status={issue.status} />
       </div>
-      <span className="hidden w-[70px] shrink-0 text-right font-mono text-xs text-graphite md:block">
+      <span className="hidden w-[70px] shrink-0 text-right font-mono text-xs text-secondary md:block">
         {shortAgo(issue.updated_at)}
       </span>
     </Link>
@@ -478,7 +488,7 @@ function ExportMenu({
         onClick={() => setOpen((o) => !o)}
         disabled={disabled}
         title={disabled ? "Nothing to export" : "Export these issues"}
-        className="flex h-[30px] items-center gap-1.5 rounded-md border border-hairline px-3 text-sm text-graphite transition hover:border-graphite hover:text-ink disabled:opacity-40"
+        className="o-btn o-btn--secondary gap-1.5"
       >
         <IconArrowDown size={13} />
         <span className="hidden sm:inline">Export</span>
@@ -486,13 +496,13 @@ function ExportMenu({
       {open && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-[34px] z-20 w-40 rounded-md border border-hairline bg-paper py-1 shadow-lg shadow-ink/5">
+          <div className="absolute right-0 top-[34px] z-20 w-40 rounded-control border border-subtle bg-surface py-1 shadow-popover">
             {(["csv", "json"] as const).map((format) => (
               <a
                 key={format}
                 href={api.exportIssuesURL(projectKey, filter, sort, format)}
                 onClick={() => setOpen(false)}
-                className="block px-3 py-2 text-sm text-ink transition hover:bg-panel"
+                className="block px-3 py-2 text-sm text-primary transition hover:bg-hover"
               >
                 Download {format.toUpperCase()}
               </a>
@@ -522,12 +532,12 @@ function EffortSummary({ effort }: { effort?: EffortRollup }) {
           ? `${effort.estimated} of ${effort.issues} issues are estimated`
           : "every issue in this queue is estimated"
       }
-      className="hidden font-mono text-xs text-graphite sm:inline"
+      className="hidden font-mono text-xs text-secondary sm:inline"
     >
       {fmt(effort.estimate_minutes)} est
       {effort.spent_minutes > 0 && ` · ${fmt(effort.spent_minutes)} spent`}
       {partial && (
-        <span className="text-graphite-soft">
+        <span className="text-tertiary">
           {" "}
           ({effort.estimated}/{effort.issues})
         </span>
@@ -540,10 +550,10 @@ function SortSelect({ value, onChange }: { value: string; onChange: (v: string) 
   const label = SORTS.find((s) => s.value === value)?.label ?? "Newest";
   return (
     <div className="relative">
-      <div className="flex h-[30px] items-center gap-1.5 rounded-md border border-hairline px-3">
-        <span className="text-sm text-graphite">Sort</span>
-        <span className="text-sm font-semibold text-ink">{label}</span>
-        <span className="text-graphite">▾</span>
+      <div className="flex h-[30px] items-center gap-1.5 rounded-control border border-subtle px-3">
+        <span className="text-sm text-secondary">Sort</span>
+        <span className="text-sm font-semibold text-primary">{label}</span>
+        <span className="text-secondary">▾</span>
       </div>
       <select
         value={value}
@@ -603,12 +613,13 @@ function SharedViews({
               title={`${v.query}${v.description ? ` — ${v.description}` : ""}${
                 v.author ? ` (shared by ${v.author.display_name})` : ""
               }`}
+              aria-pressed={active}
               className={`flex h-[30px] items-center gap-1.5 rounded-full px-3.5 text-sm transition ${
                 canManage ? "pr-6" : ""
               } ${
                 active
-                  ? "bg-blueprint font-semibold text-paper"
-                  : "border border-blueprint/40 bg-blueprint-soft/40 font-medium text-blueprint hover:border-blueprint"
+                  ? "bg-accent font-semibold text-on-accent"
+                  : "border border-accent bg-selected font-medium text-accent hover:border-accent"
               }`}
             >
               {v.is_default && <span title="Opens by default">★</span>}
@@ -656,21 +667,21 @@ function ViewMenu({
         aria-label={`Manage shared view ${view.name}`}
         className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs transition ${
           open ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-        } ${active ? "text-paper" : "text-blueprint/70 hover:text-blueprint"}`}
+        } ${active ? "text-on-accent" : "text-accent hover:text-accent"}`}
       >
         ⋯
       </button>
       {open && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-[34px] z-20 w-52 rounded-md border border-hairline bg-paper py-1 text-left shadow-lg shadow-ink/5">
+          <div className="absolute left-0 top-[34px] z-20 w-52 rounded-control border border-subtle bg-surface py-1 text-left shadow-popover">
             {!view.is_default && (
               <button
                 onClick={() => {
                   setOpen(false);
                   onSetDefault();
                 }}
-                className="block w-full px-3 py-2 text-left text-sm text-ink transition hover:bg-panel"
+                className="block w-full px-3 py-2 text-left text-sm text-primary transition hover:bg-hover"
               >
                 Open by default in {projectKey}
               </button>
@@ -682,7 +693,7 @@ function ViewMenu({
                   onDelete();
                 }
               }}
-              className="block w-full px-3 py-2 text-left text-sm text-critical transition hover:bg-critical-soft"
+              className="block w-full px-3 py-2 text-left text-sm text-primary transition hover:bg-hover"
             >
               Delete for everyone
             </button>
@@ -736,10 +747,11 @@ function SavedSearches({
             <button
               onClick={() => onApply(s.query)}
               title={s.query}
+              aria-pressed={active}
               className={`flex h-[30px] items-center rounded-full px-3.5 pr-9 text-sm transition ${
                 active
-                  ? "bg-blueprint font-semibold text-paper"
-                  : "border border-hairline font-medium text-graphite hover:border-graphite hover:text-ink"
+                  ? "bg-accent font-semibold text-on-accent"
+                  : "border border-subtle font-medium text-secondary hover:border-strong hover:text-primary"
               }`}
             >
               {s.name}
@@ -750,7 +762,7 @@ function SavedSearches({
               }}
               aria-label={`Delete saved search ${s.name}`}
               className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs opacity-0 transition group-hover:opacity-100 ${
-                active ? "text-paper" : "text-graphite-soft hover:text-critical"
+                active ? "text-on-accent" : "text-tertiary hover:text-critical"
               }`}
             >
               ×
@@ -765,7 +777,7 @@ function SavedSearches({
                 title={`Share with everyone on ${projectKey}`}
                 aria-label={`Share saved search ${s.name} with the project`}
                 className={`absolute right-5 top-1/2 -translate-y-1/2 text-xs opacity-0 transition group-hover:opacity-100 ${
-                  active ? "text-paper" : "text-graphite-soft hover:text-blueprint"
+                  active ? "text-on-accent" : "text-tertiary hover:text-accent"
                 }`}
               >
                 ↑
@@ -775,7 +787,7 @@ function SavedSearches({
         );
       })}
       {naming ? (
-        <span className="flex h-[30px] items-center gap-1 rounded-full border border-blueprint bg-paper px-2">
+        <span className="flex h-[30px] items-center gap-1 rounded-full border border-accent bg-surface px-2">
           <input
             autoFocus
             value={name}
@@ -785,12 +797,12 @@ function SavedSearches({
               else if (e.key === "Escape") setNaming(false);
             }}
             placeholder="Name this filter…"
-            className="w-32 bg-transparent text-sm text-ink outline-none placeholder:text-graphite-soft"
+            className="w-32 bg-transparent text-sm text-primary placeholder:text-tertiary"
           />
           <button
             disabled={!name.trim() || !filter.trim() || save.isPending}
             onClick={() => save.mutate()}
-            className="text-xs font-semibold text-blueprint disabled:opacity-50"
+            className="text-xs font-semibold text-accent disabled:opacity-50"
           >
             Save
           </button>
@@ -800,7 +812,7 @@ function SavedSearches({
           onClick={() => setNaming(true)}
           disabled={!filter.trim()}
           title={filter.trim() ? "Save the current filter" : "Type a filter first"}
-          className="flex h-[30px] items-center gap-1 rounded-full border border-dashed border-hairline px-3 font-mono text-xs text-graphite-soft transition hover:border-graphite hover:text-graphite disabled:opacity-40"
+          className="flex h-[30px] items-center gap-1 rounded-full border border-dashed border-subtle px-3 font-mono text-xs text-tertiary transition hover:border-strong hover:text-secondary disabled:opacity-40"
         >
           ☆ save
         </button>

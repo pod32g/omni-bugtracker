@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 
-const inputClass =
-  "w-full rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-blueprint";
+const inputClass = "o-input";
 
 /**
  * `error` is the server's message for this specific field, from an RFC 9457 `errors`
@@ -23,11 +22,11 @@ export function Field({
   error?: string;
 }) {
   return (
-    <label className={`block ${className}`}>
-      <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">{label}</span>
+    <label className={`o-field ${className}`}>
+      <span className="o-field__label">{label}</span>
       {children}
       {error && (
-        <span role="alert" className="mt-1 block text-xs text-critical">
+        <span role="alert" className="o-field__error">
           {error}
         </span>
       )}
@@ -48,7 +47,14 @@ export function Select({ value, onChange, options }: { value: string; onChange: 
 }
 
 export function Textarea({ value, onChange, rows }: { value: string; onChange: (v: string) => void; rows: number }) {
-  return <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} className={inputClass} />;
+  return (
+    <textarea
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      rows={rows}
+      className={`${inputClass} o-input--multiline`}
+    />
+  );
 }
 
 export function AssigneeSelect({
@@ -97,14 +103,14 @@ export function LabelsInput({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-subtle bg-surface px-2 py-1.5">
         {value.map((l) => (
           <span
             key={l}
-            className="flex items-center gap-1 rounded-full bg-blueprint-soft px-2 py-0.5 text-xs font-medium text-blueprint"
+            className="flex items-center gap-1 rounded-full bg-selected px-2 py-0.5 text-xs font-medium text-accent"
           >
             {l}
-            <button type="button" onClick={() => onChange(value.filter((v) => v !== l))} className="hover:text-ink">
+            <button type="button" onClick={() => onChange(value.filter((v) => v !== l))} className="hover:text-primary">
               ×
             </button>
           </span>
@@ -121,7 +127,7 @@ export function LabelsInput({
             }
           }}
           placeholder="Add label…"
-          className="min-w-[6rem] flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-graphite-soft"
+          className="min-w-[6rem] flex-1 bg-transparent text-sm text-primary placeholder:text-tertiary"
         />
       </div>
       {suggestions.length > 0 && (
@@ -131,7 +137,7 @@ export function LabelsInput({
               key={s}
               type="button"
               onClick={() => add(s)}
-              className="rounded-full border border-hairline px-2 py-0.5 text-xs text-graphite transition hover:border-blueprint hover:text-blueprint"
+              className="rounded-full border border-subtle px-2 py-0.5 text-xs text-secondary transition hover:border-accent hover:text-accent"
             >
               + {s}
             </button>
@@ -160,7 +166,7 @@ export function ComponentsSelect({
   });
   const items = components.data?.items ?? [];
   if (components.isSuccess && items.length === 0) {
-    return <p className="text-xs text-graphite-soft">No components defined — add them in project settings.</p>;
+    return <p className="text-xs text-tertiary">No components defined — add them in project settings.</p>;
   }
   const toggle = (name: string) =>
     onChange(value.includes(name) ? value.filter((v) => v !== name) : [...value, name]);
@@ -173,10 +179,11 @@ export function ComponentsSelect({
             key={c.id}
             type="button"
             onClick={() => toggle(c.name)}
+            aria-pressed={active}
             className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
               active
-                ? "border-blueprint bg-blueprint-soft text-blueprint"
-                : "border-hairline text-graphite hover:border-blueprint hover:text-blueprint"
+                ? "border-accent bg-selected text-accent"
+                : "border-subtle text-secondary hover:border-accent hover:text-accent"
             }`}
           >
             {c.name}
@@ -209,7 +216,7 @@ export function TextInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className={`${inputClass} placeholder:text-graphite-soft`}
+      className={inputClass}
     />
   );
 }
@@ -238,13 +245,13 @@ export function Modal({
   children: ReactNode;
   confirmClose?: () => boolean;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const headingID = useId();
   // Captured during render, not in the effect below.
   //
   // React applies autoFocus while attaching the dialog's DOM, which happens *before*
-  // effects run — so reading document.activeElement in the effect returns the title
-  // input inside the dialog, and "restoring" focus on close aimed at a node that was
+  // effects run — so reading document.activeElement in the effect could return a field
+  // inside the dialog, and "restoring" focus on close would aim at a node that was
   // about to be unmounted. Focus then fell to the body. Render runs before any of the
   // children exist, so this sees the element that actually opened the dialog.
   const openerRef = useRef<HTMLElement | null>(null);
@@ -258,24 +265,21 @@ export function Modal({
   }, [confirmClose, onClose]);
 
   useEffect(() => {
-    // Move focus into the dialog so the next Tab lands inside it — unless something in
-    // there already claimed it. A field marked autoFocus (the title, on the new issue
-    // form) has by this point already been focused, and stealing it back to the close
-    // button would put the caret nowhere useful.
-    const panel = panelRef.current;
-    if (panel && !panel.contains(document.activeElement)) {
-      // The field the form nominated, else the first form control — not simply the
-      // first focusable, which is the close button, and putting the caret there means
-      // a keyboard user tabs past the whole form to reach what they came to fill in.
-      //
-      // Chosen explicitly rather than leaning on autoFocus: React applies that during
-      // commit, and whether it has happened by the time this effect runs differs
-      // between a fresh page load and a dialog opened from a click. This behaves the
-      // same either way.
+    // A native modal <dialog> (Omni UI's o-dialog): the browser makes the page behind
+    // inert, so Tab stays inside without a hand-written trap.
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+
+    // Move focus to the field the form nominated, else the first form control — not
+    // simply the first focusable, which is the close button, and putting the caret
+    // there means a keyboard user tabs past the whole form to reach what they came to
+    // fill in. Chosen explicitly rather than leaning on autoFocus: React applies that
+    // during commit, and whether it has happened by the time this effect runs differs
+    // between a fresh page load and a dialog opened from a click.
+    if (dialog) {
       const field =
-        panel.querySelector<HTMLElement>("[data-autofocus]") ??
-        panel.querySelector<HTMLElement>(FIRST_FIELD);
-      (field ?? panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel).focus();
+        dialog.querySelector<HTMLElement>("[data-autofocus]") ?? dialog.querySelector<HTMLElement>(FIRST_FIELD);
+      (field ?? dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
     }
 
     // The page behind must not scroll under the dialog.
@@ -288,65 +292,37 @@ export function Modal({
     };
   }, []);
 
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      requestClose();
-      return;
-    }
-    if (e.key !== "Tab") return;
-    // Cycle within the dialog rather than escaping to the page behind it.
-    const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
-      .filter((el) => el.offsetParent !== null || el === document.activeElement);
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  };
-
   return (
     // Below sm the dialog fills the screen: a centred card with 16px of gutter wastes
     // most of a phone and leaves the form scrolling inside a box inside a page.
-    <div
-      className="fixed inset-0 z-50 grid place-items-end bg-ink/40 sm:place-items-center sm:p-4"
-      onMouseDown={(e) => {
-        // mousedown on the backdrop *itself*, not a drag that began inside the panel
-        // and happened to end out here — releasing a text selection outside the dialog
-        // used to close it.
-        if (e.target === e.currentTarget) requestClose();
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={headingID}
+      className="o-dialog m-0 mt-auto max-h-[92vh] w-full max-w-full overflow-auto rounded-b-none p-4 sm:m-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-b-sheet sm:p-6"
+      onCancel={(e) => {
+        // Escape: the owner decides, so a dirty form can ask first.
+        e.preventDefault();
+        requestClose();
       }}
-      onKeyDown={onKeyDown}
+      onMouseDown={(e) => {
+        // mousedown on the backdrop itself, not a drag that began inside the panel and
+        // happened to end out here — releasing a text selection outside the dialog used
+        // to close it. A click on the backdrop targets the <dialog>, outside its box.
+        if (e.target !== e.currentTarget) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) requestClose();
+      }}
     >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={headingID}
-        tabIndex={-1}
-        className="max-h-[92vh] w-full overflow-auto border-hairline bg-paper p-4 shadow-xl shadow-ink/10 outline-none sm:max-h-[90vh] sm:max-w-2xl sm:rounded-lg sm:border sm:p-6"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 id={headingID} className="text-lg font-bold text-ink">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={requestClose}
-            aria-label="Close"
-            className="rounded text-graphite outline-none transition hover:text-ink focus-visible:ring-2 focus-visible:ring-blueprint"
-          >
-            ✕
-          </button>
-        </div>
-        {children}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 id={headingID} className="o-dialog__header m-0">
+          {title}
+        </h2>
+        <button type="button" onClick={requestClose} aria-label="Close" className="o-btn o-btn--icon o-btn--quiet text-secondary">
+          ✕
+        </button>
       </div>
-    </div>
+      {children}
+    </dialog>
   );
 }
 

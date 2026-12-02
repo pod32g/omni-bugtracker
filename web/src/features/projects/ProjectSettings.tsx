@@ -13,6 +13,7 @@ import { useProject } from "../../lib/project";
 import { AssigneeSelect } from "../issues/formFields";
 import { Avatar } from "../../components/Badges";
 import { IconPlus } from "../../components/icons";
+import { Notice } from "../../components/omni";
 
 const ROLES = ["owner", "admin", "maintainer", "member", "reporter", "bot"];
 const KEY_RE = /^[A-Z][A-Z0-9]{1,9}$/;
@@ -79,52 +80,54 @@ export function ProjectSettings() {
     },
   });
 
-  if (project.isLoading) return <div className="px-4 md:px-9 py-10 text-sm text-graphite">Loading…</div>;
+  if (project.isLoading) return <div className="px-4 md:px-9 py-10 text-sm text-secondary">Loading…</div>;
   if (project.isError || !project.data)
-    return <div className="px-4 md:px-9 py-10 text-sm text-critical">{(project.error as Error)?.message ?? "Not found"}</div>;
+    return <div className="px-4 md:px-9 py-10">
+          <Notice status="critical" inline={false}>{(project.error as Error)?.message ?? "Not found"}</Notice>
+        </div>;
 
   return (
     <div>
-      <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-hairline bg-paper/80 px-4 md:px-9 pb-5 pt-7 backdrop-blur">
-        <h1 className="flex items-center gap-3 text-[30px] font-bold leading-none tracking-[-0.02em] text-ink">
-          <span className="rounded-sm bg-blueprint-soft px-2 py-1 font-mono text-lg font-semibold text-blueprint">
+      <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-subtle bg-surface px-4 md:px-9 pb-5 pt-7 backdrop-blur">
+        <h1 className="o-page-header__title flex items-center gap-3">
+          <span className="rounded-sm bg-selected px-2 py-1 font-mono text-lg font-semibold text-accent">
             {key}
           </span>
           Project settings
         </h1>
-        <p className="font-mono text-xs uppercase tracking-[0.06em] text-graphite">
+        <p className="o-page-header__lead text-sm">
           {project.data.name} · configuration
         </p>
       </div>
 
       <div className="flex max-w-3xl flex-col gap-6 px-4 md:px-9 py-8">
         {!canManage && (
-          <p className="rounded-md border border-hairline bg-panel px-4 py-3 text-sm text-graphite">
+          <p className="rounded-control border border-subtle bg-sunken px-4 py-3 text-sm text-secondary">
             You need the maintainer role (or above) to change project settings.
           </p>
         )}
 
-        <section className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper p-6">
+        <section className="o-card flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold text-ink">Details</h2>
-            <p className="text-sm leading-relaxed text-graphite">
-              The project key <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-ink">{key}</code>{" "}
+            <h2 className="text-base font-semibold text-primary">Details</h2>
+            <p className="text-sm leading-relaxed text-secondary">
+              The project key <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-primary">{key}</code>{" "}
               prefixes every issue key. It can be changed in the danger zone below.
             </p>
           </div>
 
           <label className="block">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">Name</span>
+            <span className="text-caption font-semibold mb-1 block text-secondary">Name</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={!canManage}
-              className="w-full rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-blueprint disabled:opacity-60"
+              className="o-input w-full"
             />
           </label>
 
           <label className="block">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold mb-1 block text-secondary">
               Description
             </span>
             <textarea
@@ -133,32 +136,32 @@ export function ProjectSettings() {
               rows={3}
               disabled={!canManage}
               placeholder="What is this project about? (Markdown supported)"
-              className="w-full rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint disabled:opacity-60"
+              className="o-input o-input--multiline w-full"
             />
           </label>
 
           <label className="block">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold mb-1 block text-secondary">
               Default assignee
             </span>
             <div className={canManage ? "" : "pointer-events-none opacity-60"}>
               <AssigneeSelect value={defaultAssignee} onChange={setDefaultAssignee} unassignedValue={UNASSIGNED} />
             </div>
-            <span className="mt-1 block text-xs text-graphite-soft">
+            <span className="mt-1 block text-xs text-tertiary">
               New issues created without an assignee are assigned to this person.
             </span>
           </label>
 
-          {save.isError && <p className="text-sm text-critical">{(save.error as Error).message}</p>}
+          {save.isError && <Notice status="critical">{(save.error as Error).message}</Notice>}
           <div className="flex items-center gap-3">
             <button
               disabled={!canManage || !name.trim() || save.isPending}
               onClick={() => save.mutate()}
-              className="rounded-md bg-blueprint px-4 py-2 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+              className="o-btn o-btn--primary"
             >
               {save.isPending ? "Saving…" : "Save changes"}
             </button>
-            {saved && <span className="text-sm font-medium text-resolved">Saved.</span>}
+            {saved && <span className="text-sm font-medium text-ok">Saved.</span>}
           </div>
         </section>
 
@@ -173,21 +176,21 @@ export function ProjectSettings() {
         <MembersSection projectKey={key} canManage={canManage} />
 
         {canManage && (
-          <section className="flex flex-col gap-5 rounded-lg border border-critical/40 bg-paper p-6">
+          <section className="flex flex-col gap-5 rounded-card border border-critical bg-surface p-6">
             <h2 className="text-base font-semibold text-critical">Danger zone</h2>
 
             <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold text-ink">Change project key</h3>
-              <p className="text-sm leading-relaxed text-graphite">
+              <h3 className="text-sm font-semibold text-primary">Change project key</h3>
+              <p className="text-sm leading-relaxed text-secondary">
                 Re-labels every issue —{" "}
-                <span className="font-mono text-ink">{key}-42</span> becomes{" "}
-                <span className="font-mono text-ink">{(newKey.trim() || "NEW") + "-42"}</span>. Nothing is deleted, but
+                <span className="font-mono text-primary">{key}-42</span> becomes{" "}
+                <span className="font-mono text-primary">{(newKey.trim() || "NEW") + "-42"}</span>. Nothing is deleted, but
                 links to the old keys elsewhere (git commits, bookmarks) will stop resolving.
               </p>
-              {rename.isError && <p className="text-sm text-critical">{(rename.error as Error).message}</p>}
+              {rename.isError && <Notice status="critical">{(rename.error as Error).message}</Notice>}
               <div className="flex items-end gap-3">
                 <label className="text-sm">
-                  <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+                  <span className="text-caption font-semibold mb-1 block text-secondary">
                     New key
                   </span>
                   <input
@@ -195,7 +198,7 @@ export function ProjectSettings() {
                     onChange={(e) => setNewKey(e.target.value.toUpperCase())}
                     placeholder={key}
                     maxLength={10}
-                    className="w-44 rounded-md border border-hairline bg-paper px-3 py-2 font-mono text-sm uppercase text-ink outline-none focus:border-blueprint"
+                    className="o-input w-44 font-mono uppercase"
                   />
                 </label>
                 <button
@@ -204,20 +207,20 @@ export function ProjectSettings() {
                     const nk = newKey.trim();
                     if (window.confirm(`Rename ${key} → ${nk}? Every issue key becomes ${nk}-<n>.`)) rename.mutate();
                   }}
-                  className="h-10 rounded-md border border-critical px-4 text-sm font-semibold text-critical transition hover:bg-critical-soft disabled:opacity-50"
+                  className="o-btn o-btn--secondary"
                 >
                   {rename.isPending ? "Renaming…" : "Change key"}
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 border-t border-hairline pt-5">
-              <h3 className="text-sm font-semibold text-ink">Archive project</h3>
-              <p className="text-sm leading-relaxed text-graphite">
+            <div className="flex flex-col gap-2 border-t border-subtle pt-5">
+              <h3 className="text-sm font-semibold text-primary">Archive project</h3>
+              <p className="text-sm leading-relaxed text-secondary">
                 Hides the project and its issues from pickers and lists. Nothing is deleted — an admin can unarchive via
                 the API.
               </p>
-              {archive.isError && <p className="text-sm text-critical">{(archive.error as Error).message}</p>}
+              {archive.isError && <Notice status="critical">{(archive.error as Error).message}</Notice>}
               <div>
                 <button
                   disabled={archive.isPending}
@@ -225,7 +228,7 @@ export function ProjectSettings() {
                     if (window.confirm(`Archive ${key} — “${project.data?.name}”? It disappears from the project picker.`))
                       archive.mutate();
                   }}
-                  className="rounded-md border border-critical px-4 py-2 text-sm font-semibold text-critical transition hover:bg-critical-soft disabled:opacity-50"
+                  className="o-btn o-btn--secondary"
                 >
                   {archive.isPending ? "Archiving…" : "Archive project"}
                 </button>
@@ -265,20 +268,20 @@ function ComponentsSection({ projectKey, canManage }: { projectKey: string; canM
   const items = components.data?.items ?? [];
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper p-6">
+    <section className="o-card flex flex-col gap-4 p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-ink">Components</h2>
-        <p className="text-sm leading-relaxed text-graphite">
+        <h2 className="text-base font-semibold text-primary">Components</h2>
+        <p className="text-sm leading-relaxed text-secondary">
           Areas of ownership (e.g. <span className="font-mono text-xs">api</span>,{" "}
           <span className="font-mono text-xs">web</span>). Issues can be tagged with components and filtered with{" "}
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-ink">component:name</code>.
+          <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-primary">component:name</code>.
         </p>
       </div>
 
       {canManage && (
         <div className="flex items-end gap-3">
           <label className="grow text-sm">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold mb-1 block text-secondary">
               New component
             </span>
             <input
@@ -288,26 +291,26 @@ function ComponentsSection({ projectKey, canManage }: { projectKey: string; canM
                 if (e.key === "Enter" && newName.trim()) create.mutate();
               }}
               placeholder="e.g. api, web, infra"
-              className="w-full rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+              className="o-input w-full"
             />
           </label>
           <button
             disabled={!newName.trim() || create.isPending}
             onClick={() => create.mutate()}
-            className="flex h-10 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+            className="o-btn o-btn--primary gap-1.5"
           >
             <IconPlus size={15} />
             Add
           </button>
         </div>
       )}
-      {create.isError && <p className="text-sm text-critical">{(create.error as Error).message}</p>}
-      {update.isError && <p className="text-sm text-critical">{(update.error as Error).message}</p>}
+      {create.isError && <Notice status="critical">{(create.error as Error).message}</Notice>}
+      {update.isError && <Notice status="critical">{(update.error as Error).message}</Notice>}
 
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {components.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {components.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {components.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">No components yet.</div>
+          <div className="p-4 text-sm text-tertiary">No components yet.</div>
         )}
         {items.map((c) => (
           <ComponentRow
@@ -381,44 +384,44 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
   const items = templates.data?.items ?? [];
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper p-6">
+    <section className="o-card flex flex-col gap-4 p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-ink">Issue templates</h2>
-        <p className="text-sm leading-relaxed text-graphite">
+        <h2 className="text-base font-semibold text-primary">Issue templates</h2>
+        <p className="text-sm leading-relaxed text-secondary">
           What a filed issue should say, per type. Triage cost is decided at filing time;
           a template moves it to the person with the most context. Required sections are
           markdown headings that must be present <em>and answered</em> — filing with the
           prompts still in place is rejected, naming the sections.
         </p>
-        <p className="text-sm leading-relaxed text-graphite-soft">
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-ink">- [ ]</code>{" "}
+        <p className="text-sm leading-relaxed text-tertiary">
+          <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-primary">- [ ]</code>{" "}
           lines become live checkboxes on the issue, and their progress shows in the list.
         </p>
       </div>
 
       {canManage && (
-        <div className="flex flex-col gap-3 rounded-md border border-hairline bg-panel/50 p-3">
+        <div className="flex flex-col gap-3 rounded-control border border-subtle bg-raised p-3">
           <div className="flex flex-wrap items-end gap-3">
             <label className="grow text-sm">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold mb-1 block text-secondary">
                 Name
               </span>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Regression"
-                className="h-9 w-full rounded-md border border-hairline bg-paper px-3 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+                className="o-input w-full"
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold mb-1 block text-secondary">
                 Type
               </span>
               <select
                 value={type}
                 disabled={!!editing}
                 onChange={(e) => setType(e.target.value as IssueType)}
-                className="h-9 rounded-md border border-hairline bg-paper px-2 text-sm text-ink disabled:opacity-50"
+                className="o-input w-auto"
               >
                 {ISSUE_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -430,19 +433,19 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
             <button
               disabled={!name.trim() || save.isPending}
               onClick={() => save.mutate()}
-              className="flex h-9 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+              className="o-btn o-btn--primary gap-1.5"
             >
               <IconPlus size={15} />
               {editing ? "Save" : "Add"}
             </button>
             {editing && (
-              <button onClick={reset} className="h-9 text-sm font-semibold text-graphite transition hover:text-ink">
+              <button onClick={reset} className="o-btn o-btn--secondary">
                 Cancel
               </button>
             )}
           </div>
           <label className="text-sm">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold mb-1 block text-secondary">
               Body (Markdown)
             </span>
             <textarea
@@ -450,44 +453,44 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
               onChange={(e) => setBodyMD(e.target.value)}
               rows={8}
               placeholder={"## Steps to reproduce\n\n## Expected\n\n## Actual\n\n## Definition of done\n\n- [ ] fix\n- [ ] test"}
-              className="w-full rounded-md border border-hairline bg-paper p-3 font-mono text-xs leading-relaxed text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+              className="o-input o-input--multiline w-full p-3 font-mono text-xs leading-relaxed"
             />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold mb-1 block text-secondary">
               Required sections (comma separated headings)
             </span>
             <input
               value={required}
               onChange={(e) => setRequired(e.target.value)}
               placeholder="Steps to reproduce, Expected, Actual"
-              className="h-9 w-full rounded-md border border-hairline bg-paper px-3 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+              className="o-input w-full"
             />
           </label>
-          {save.isError && <p className="text-sm text-critical">{(save.error as Error).message}</p>}
+          {save.isError && <Notice status="critical">{(save.error as Error).message}</Notice>}
         </div>
       )}
 
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {templates.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {templates.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {templates.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">
+          <div className="p-4 text-sm text-tertiary">
             No templates — the create form falls back to a blank description.
           </div>
         )}
         {items.map((t) => (
           <div key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <span className="text-sm font-medium text-ink">{t.name}</span>
-            <span className="rounded-full border border-hairline bg-panel px-2 py-px text-xs capitalize text-graphite">
+            <span className="text-sm font-medium text-primary">{t.name}</span>
+            <span className="rounded-full border border-subtle bg-sunken px-2 py-px text-xs capitalize text-secondary">
               {t.type}
             </span>
             {t.is_default && (
-              <span className="rounded-full border border-blueprint-border bg-blueprint-soft px-2 py-px text-xs font-semibold text-blueprint">
+              <span className="rounded-full border border-accent bg-selected px-2 py-px text-xs font-semibold text-accent">
                 default
               </span>
             )}
             {t.required_sections.length > 0 && (
-              <span className="text-xs text-graphite-soft">
+              <span className="text-xs text-tertiary">
                 requires {t.required_sections.join(", ")}
               </span>
             )}
@@ -496,7 +499,7 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
                 {!t.is_default && (
                   <button
                     onClick={() => setDefault.mutate(t.id)}
-                    className="text-blueprint transition hover:opacity-80"
+                    className="text-accent transition hover:opacity-80"
                   >
                     Make default
                   </button>
@@ -509,7 +512,7 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
                     setBodyMD(t.body_md);
                     setRequired(t.required_sections.join(", "));
                   }}
-                  className="text-blueprint transition hover:opacity-80"
+                  className="text-accent transition hover:opacity-80"
                 >
                   Edit
                 </button>
@@ -517,7 +520,7 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
                   onClick={() => {
                     if (window.confirm(`Delete the ${t.name} template?`)) del.mutate(t.id);
                   }}
-                  className="text-graphite transition hover:text-critical"
+                  className="text-secondary transition hover:text-critical"
                 >
                   Delete
                 </button>
@@ -595,28 +598,28 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
   const items = defs.data?.items ?? [];
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper p-6">
+    <section className="o-card flex flex-col gap-4 p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-ink">Custom fields</h2>
-        <p className="text-sm leading-relaxed text-graphite">
+        <h2 className="text-base font-semibold text-primary">Custom fields</h2>
+        <p className="text-sm leading-relaxed text-secondary">
           Extra structure this project needs and the built-in shape does not have. Unlike
           labels, a field has a type, can be required, and can be filtered exactly:{" "}
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-ink">
+          <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-primary">
             field:customer_tier:enterprise
           </code>
           .
         </p>
-        <p className="text-sm leading-relaxed text-graphite-soft">
+        <p className="text-sm leading-relaxed text-tertiary">
           The key and type are fixed once created — the key is what saved searches
           reference, and a type change would strand every existing value.
         </p>
       </div>
 
       {canManage && (
-        <div className="flex flex-col gap-3 rounded-md border border-hairline bg-panel/50 p-3">
+        <div className="flex flex-col gap-3 rounded-control border border-subtle bg-raised p-3">
           <div className="flex flex-wrap items-end gap-3">
             <label className="grow text-sm">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold mb-1 block text-secondary">
                 Label
               </span>
               <input
@@ -634,11 +637,11 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
                   }
                 }}
                 placeholder="Customer tier"
-                className="h-9 w-full rounded-md border border-hairline bg-paper px-3 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+                className="o-input w-full"
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold mb-1 block text-secondary">
                 Key
               </span>
               <input
@@ -647,17 +650,17 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
                   setKeyTouched(true);
                   setFieldKey(e.target.value);
                 }}
-                className="h-9 w-40 rounded-md border border-hairline bg-paper px-3 font-mono text-xs text-ink outline-none focus:border-blueprint"
+                className="o-input w-40 font-mono text-xs"
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold mb-1 block text-secondary">
                 Type
               </span>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as FieldType)}
-                className="h-9 rounded-md border border-hairline bg-paper px-2 text-sm text-ink"
+                className="o-input w-auto"
               >
                 {FIELD_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -666,19 +669,18 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
                 ))}
               </select>
             </label>
-            <label className="flex h-9 items-center gap-2 text-sm text-ink">
+            <label className="o-check self-center text-sm">
               <input
                 type="checkbox"
                 checked={required}
                 onChange={(e) => setRequired(e.target.checked)}
-                className="accent-blueprint"
               />
               Required
             </label>
             <button
               disabled={!label.trim() || !fieldKey || (needsOptions && !options.trim()) || create.isPending}
               onClick={() => create.mutate()}
-              className="flex h-9 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+              className="o-btn o-btn--primary gap-1.5"
             >
               <IconPlus size={15} />
               Add
@@ -686,19 +688,19 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
           </div>
           {needsOptions && (
             <label className="text-sm">
-              <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+              <span className="text-caption font-semibold mb-1 block text-secondary">
                 Options (comma separated)
               </span>
               <input
                 value={options}
                 onChange={(e) => setOptions(e.target.value)}
                 placeholder="free, pro, enterprise"
-                className="h-9 w-full rounded-md border border-hairline bg-paper px-3 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+                className="o-input w-full"
               />
             </label>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold text-secondary">
               Applies to
             </span>
             {ISSUE_TYPES.map((t) => {
@@ -707,10 +709,11 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
                 <button
                   key={t}
                   onClick={() => setAppliesTo(on ? appliesTo.filter((x) => x !== t) : [...appliesTo, t])}
+                  aria-pressed={on}
                   className={`rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize transition ${
                     on
-                      ? "border-blueprint bg-blueprint-soft text-blueprint"
-                      : "border-hairline text-graphite hover:border-graphite hover:text-ink"
+                      ? "border-accent bg-selected text-accent"
+                      : "border-subtle text-secondary hover:border-strong hover:text-primary"
                   }`}
                 >
                   {t}
@@ -718,34 +721,34 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
               );
             })}
             {appliesTo.length === 0 && (
-              <span className="text-xs text-graphite-soft">none selected = every type</span>
+              <span className="text-xs text-tertiary">none selected = every type</span>
             )}
           </div>
-          {create.isError && <p className="text-sm text-critical">{(create.error as Error).message}</p>}
+          {create.isError && <Notice status="critical">{(create.error as Error).message}</Notice>}
         </div>
       )}
 
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {defs.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {defs.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {defs.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">No custom fields.</div>
+          <div className="p-4 text-sm text-tertiary">No custom fields.</div>
         )}
         {items.map((d) => (
           <div key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <span className="text-sm font-medium text-ink">{d.label}</span>
-            <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-graphite">{d.key}</code>
-            <span className="text-xs text-graphite">{d.type.replace("_", " ")}</span>
+            <span className="text-sm font-medium text-primary">{d.label}</span>
+            <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-secondary">{d.key}</code>
+            <span className="text-xs text-secondary">{d.type.replace("_", " ")}</span>
             {d.options.length > 0 && (
-              <span className="text-xs text-graphite-soft">{d.options.join(" · ")}</span>
+              <span className="text-xs text-tertiary">{d.options.join(" · ")}</span>
             )}
             {d.applies_to.length > 0 && (
-              <span className="text-xs text-graphite-soft">{d.applies_to.join(", ")} only</span>
+              <span className="text-xs text-tertiary">{d.applies_to.join(", ")} only</span>
             )}
             {canManage && (
               <span className="ml-auto flex items-center gap-3 text-xs font-semibold">
                 <button
                   onClick={() => update.mutate({ id: d.id, required: !d.required })}
-                  className={d.required ? "text-blueprint" : "text-graphite"}
+                  className={d.required ? "text-accent" : "text-secondary"}
                 >
                   {d.required ? "Required" : "Optional"}
                 </button>
@@ -754,7 +757,7 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
                     if (window.confirm(`Delete “${d.label}”? Every value stored for it is removed.`))
                       del.mutate(d.id);
                   }}
-                  className="text-graphite transition hover:text-critical"
+                  className="text-secondary transition hover:text-critical"
                 >
                   Delete
                 </button>
@@ -825,34 +828,34 @@ function SLASection({ projectKey, canManage }: { projectKey: string; canManage: 
   const items = policies.data?.items ?? [];
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper p-6">
+    <section className="o-card flex flex-col gap-4 p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-ink">SLA policies</h2>
-        <p className="text-sm leading-relaxed text-graphite">
+        <h2 className="text-base font-semibold text-primary">SLA policies</h2>
+        <p className="text-sm leading-relaxed text-secondary">
           What this project commits to per severity: how long until somebody answers, and how long
           until it is fixed. A warning fires at 75% of a budget and a breach when it runs out — each
           once. Filter with{" "}
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-ink">sla:breached</code>{" "}
+          <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-primary">sla:breached</code>{" "}
           or{" "}
-          <code className="rounded bg-panel px-1 py-0.5 font-mono text-xs text-ink">sla:at-risk</code>.
+          <code className="rounded bg-sunken px-1 py-0.5 font-mono text-xs text-primary">sla:at-risk</code>.
         </p>
         {/* The resolution order is the part people get wrong, and it is invisible in a
             flat list — an unqualified row that looks last can still be the one applied. */}
-        <p className="text-sm leading-relaxed text-graphite-soft">
+        <p className="text-sm leading-relaxed text-tertiary">
           The most specific matching policy wins; rows are listed in that order.
         </p>
       </div>
 
       {canManage && (
-        <div className="flex flex-wrap items-end gap-3 rounded-md border border-hairline bg-panel/50 p-3">
+        <div className="flex flex-wrap items-end gap-3 rounded-control border border-subtle bg-raised p-3">
           <label className="text-sm">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold mb-1 block text-secondary">
               Severity
             </span>
             <select
               value={severity}
               onChange={(e) => setSeverity(e.target.value)}
-              className="h-9 rounded-md border border-hairline bg-paper px-2 text-sm text-ink"
+              className="o-input w-auto"
             >
               <option value="">Any</option>
               {["critical", "high", "medium", "low"].map((s) => (
@@ -863,13 +866,13 @@ function SLASection({ projectKey, canManage }: { projectKey: string; canManage: 
             </select>
           </label>
           <label className="text-sm">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold mb-1 block text-secondary">
               Type
             </span>
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="h-9 rounded-md border border-hairline bg-paper px-2 text-sm text-ink"
+              className="o-input w-auto"
             >
               <option value="">Any</option>
               {["bug", "task", "feature", "improvement"].map((t) => (
@@ -890,35 +893,35 @@ function SLASection({ projectKey, canManage }: { projectKey: string; canManage: 
           <button
             disabled={create.isPending || !Number(respN) || !Number(resoN)}
             onClick={() => create.mutate()}
-            className="flex h-9 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+            className="o-btn o-btn--primary gap-1.5"
           >
             <IconPlus size={15} />
             Add
           </button>
         </div>
       )}
-      {create.isError && <p className="text-sm text-critical">{(create.error as Error).message}</p>}
+      {create.isError && <Notice status="critical">{(create.error as Error).message}</Notice>}
 
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {policies.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {policies.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {policies.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">
+          <div className="p-4 text-sm text-tertiary">
             No policies — issues in this project carry no SLA.
           </div>
         )}
         {items.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <span className="w-40 text-sm font-medium text-ink">
+            <span className="w-40 text-sm font-medium text-primary">
               {p.severity ?? "any severity"}
               {p.type ? ` · ${p.type}` : ""}
             </span>
-            <span className="text-sm text-graphite">
-              respond in <span className="font-semibold text-ink">{humanMinutes(p.response_minutes)}</span>
+            <span className="text-sm text-secondary">
+              respond in <span className="font-semibold text-primary">{humanMinutes(p.response_minutes)}</span>
               {" · "}
-              resolve in <span className="font-semibold text-ink">{humanMinutes(p.resolution_minutes)}</span>
+              resolve in <span className="font-semibold text-primary">{humanMinutes(p.resolution_minutes)}</span>
             </span>
             {!p.is_active && (
-              <span className="rounded-full border border-hairline bg-panel px-2 py-px text-xs text-graphite">
+              <span className="rounded-full border border-subtle bg-sunken px-2 py-px text-xs text-secondary">
                 paused
               </span>
             )}
@@ -926,7 +929,7 @@ function SLASection({ projectKey, canManage }: { projectKey: string; canManage: 
               <span className="ml-auto flex items-center gap-3">
                 <button
                   onClick={() => update.mutate({ id: p.id, is_active: !p.is_active })}
-                  className="text-xs font-semibold text-blueprint transition hover:opacity-80"
+                  className="text-xs font-semibold text-accent transition hover:opacity-80"
                 >
                   {p.is_active ? "Pause" : "Resume"}
                 </button>
@@ -935,7 +938,7 @@ function SLASection({ projectKey, canManage }: { projectKey: string; canManage: 
                     if (window.confirm("Delete this SLA policy? Issues it governs stop being measured."))
                       del.mutate(p.id);
                   }}
-                  className="text-xs font-semibold text-graphite transition hover:text-critical"
+                  className="text-xs font-semibold text-secondary transition hover:text-critical"
                 >
                   Delete
                 </button>
@@ -963,7 +966,7 @@ function BudgetInput({
 }) {
   return (
     <label className="text-sm">
-      <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+      <span className="text-caption font-semibold mb-1 block text-secondary">
         {label}
       </span>
       <span className="flex items-center gap-1">
@@ -972,12 +975,12 @@ function BudgetInput({
           min={1}
           value={n}
           onChange={(e) => onN(e.target.value)}
-          className="h-9 w-16 rounded-md border border-hairline bg-paper px-2 text-sm text-ink"
+          className="o-input w-16"
         />
         <select
           value={unit}
           onChange={(e) => onUnit(Number(e.target.value))}
-          className="h-9 rounded-md border border-hairline bg-paper px-2 text-sm text-ink"
+          className="o-input w-auto"
         >
           {UNITS.map((u) => (
             <option key={u.label} value={u.minutes}>
@@ -1019,11 +1022,11 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
   const candidates = (users.data?.items ?? []).filter((u) => !memberIds.has(u.id));
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper p-6">
+    <section className="o-card flex flex-col gap-4 p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-ink">Members</h2>
-        <p className="text-sm leading-relaxed text-graphite">
-          A project role <span className="text-ink">elevates</span> what a user can do here beyond their global role
+        <h2 className="text-base font-semibold text-primary">Members</h2>
+        <p className="text-sm leading-relaxed text-secondary">
+          A project role <span className="text-primary">elevates</span> what a user can do here beyond their global role
           — e.g. a global reporter with project role maintainer can manage this project's components, milestones and
           releases. Global owners/admins always have full access.
         </p>
@@ -1032,13 +1035,13 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
       {canManage && (
         <div className="flex items-end gap-3">
           <label className="grow text-sm">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-caption font-semibold mb-1 block text-secondary">
               Add member
             </span>
             <select
               value={newUser}
               onChange={(e) => setNewUser(e.target.value)}
-              className="w-full rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-blueprint"
+              className="o-input w-full"
             >
               <option value="">Select a user…</option>
               {candidates.map((u) => (
@@ -1049,11 +1052,11 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
             </select>
           </label>
           <label className="text-sm">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">Role</span>
+            <span className="text-caption font-semibold mb-1 block text-secondary">Role</span>
             <select
               value={newRole}
               onChange={(e) => setNewRole(e.target.value)}
-              className="rounded-md border border-hairline bg-paper px-2.5 py-2 text-sm capitalize text-ink outline-none focus:border-blueprint"
+              className="o-input w-auto capitalize"
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -1065,19 +1068,19 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
           <button
             disabled={!newUser || put.isPending}
             onClick={() => put.mutate({ userId: newUser, role: newRole })}
-            className="flex h-10 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+            className="o-btn o-btn--primary gap-1.5"
           >
             <IconPlus size={15} />
             Add
           </button>
         </div>
       )}
-      {put.isError && <p className="text-sm text-critical">{(put.error as Error).message}</p>}
+      {put.isError && <Notice status="critical">{(put.error as Error).message}</Notice>}
 
-      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-md border border-hairline">
-        {members.isLoading && <div className="p-4 text-sm text-graphite">Loading…</div>}
+      <div className="flex flex-col divide-y divide-subtle overflow-hidden rounded-control border border-subtle">
+        {members.isLoading && <div className="p-4 text-sm text-secondary">Loading…</div>}
         {members.isSuccess && items.length === 0 && (
-          <div className="p-4 text-sm text-graphite-soft">
+          <div className="p-4 text-sm text-tertiary">
             No project members yet — everyone works with their global role.
           </div>
         )}
@@ -1085,15 +1088,15 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
           <div key={m.user.id} className="flex items-center gap-3 p-3.5">
             <Avatar user={m.user as User} size={28} />
             <div className="min-w-0 grow">
-              <div className="truncate text-sm font-medium text-ink">{m.user.display_name || m.user.email}</div>
-              <div className="truncate text-xs text-graphite-soft">{m.user.email}</div>
+              <div className="truncate text-sm font-medium text-primary">{m.user.display_name || m.user.email}</div>
+              <div className="truncate text-xs text-tertiary">{m.user.email}</div>
             </div>
             <select
               value={m.role}
               disabled={!canManage || put.isPending}
               onChange={(e) => put.mutate({ userId: m.user.id, role: e.target.value })}
               aria-label="Project role"
-              className="shrink-0 rounded-md border border-hairline bg-paper px-2.5 py-1.5 text-sm capitalize text-ink outline-none focus:border-blueprint disabled:opacity-60"
+              className="o-input w-auto shrink-0 capitalize"
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -1108,7 +1111,7 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
                   if (window.confirm(`Remove ${m.user.display_name || m.user.email} from ${projectKey}?`))
                     remove.mutate(m.user.id);
                 }}
-                className="shrink-0 rounded-md border border-hairline px-3 py-1.5 text-sm text-critical transition hover:border-critical disabled:opacity-50"
+                className="o-btn o-btn--secondary shrink-0"
               >
                 Remove
               </button>
@@ -1149,9 +1152,9 @@ function ComponentRow({
           if (n && n !== component.name) onRename(n);
           else setName(component.name);
         }}
-        className="w-40 rounded-md border border-transparent bg-transparent px-2 py-1 font-mono text-sm font-medium text-ink outline-none transition hover:border-hairline focus:border-blueprint disabled:opacity-100"
+        className="w-40 rounded-control border border-transparent bg-transparent px-2 py-1 font-mono text-sm font-medium text-primary transition hover:border-subtle focus:border-accent disabled:opacity-100"
       />
-      <span className="grow font-mono text-xs text-graphite-soft">
+      <span className="grow font-mono text-xs text-tertiary">
         {component.open_issues} open issue{component.open_issues === 1 ? "" : "s"}
       </span>
       <select
@@ -1159,7 +1162,7 @@ function ComponentRow({
         disabled={!canManage}
         onChange={(e) => onLead(e.target.value)}
         aria-label="Component lead"
-        className="shrink-0 rounded-md border border-hairline bg-paper px-2.5 py-1.5 text-sm text-ink outline-none focus:border-blueprint disabled:opacity-60"
+        className="o-input w-auto shrink-0"
       >
         <option value={UNASSIGNED}>No lead</option>
         {users.map((u) => (
@@ -1171,7 +1174,7 @@ function ComponentRow({
       {canManage && (
         <button
           onClick={onDelete}
-          className="shrink-0 rounded-md border border-hairline px-3 py-1.5 text-sm text-critical transition hover:border-critical"
+          className="o-btn o-btn--secondary shrink-0"
         >
           Delete
         </button>

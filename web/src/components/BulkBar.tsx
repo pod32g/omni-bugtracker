@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type IssueStatus, type Priority } from "../lib/api";
 import { useProject } from "../lib/project";
 import { issueKeys } from "../lib/queryKeys";
+import { StatusDot as OmniDot } from "./omni";
 
 // The bulk endpoint refuses more than 100 ids per request. A selection can be larger
 // (a board's Done column, or a list paged past two "Load more"s), so it goes in
@@ -68,12 +69,12 @@ export function BulkBar({ ids, projectKey, onDone }: { ids: string[]; projectKey
   });
 
   const selectClass =
-    "h-8 rounded-md border border-hairline bg-paper px-2 text-sm text-ink outline-none focus:border-blueprint";
+    "h-8 rounded-control border border-subtle bg-surface px-2 text-sm text-primary focus:border-accent";
 
   return (
-    <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-lg border border-hairline bg-paper px-4 py-3 shadow-xl shadow-ink/15">
-      <span className="font-mono text-xs font-semibold text-blueprint">{ids.length} selected</span>
-      <span className="h-5 w-px bg-hairline" />
+    <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-card border border-subtle bg-surface px-4 py-3 shadow-popover">
+      <span className="font-mono text-xs font-semibold text-accent">{ids.length} selected</span>
+      <span className="h-5 w-px bg-border-subtle" />
 
       <select
         defaultValue=""
@@ -188,18 +189,18 @@ export function BulkBar({ ids, projectKey, onDone }: { ids: string[]; projectKey
           if (window.confirm(`Archive ${ids.length} issue(s)? They drop out of default lists but stay recoverable.`))
             run.mutate({ ids, archived: true });
         }}
-        className="h-8 shrink-0 rounded-md border border-hairline px-3 text-sm text-graphite transition hover:border-graphite hover:text-ink"
+        className="o-btn o-btn--secondary shrink-0"
       >
         Archive
       </button>
 
-      {run.isPending && <span className="font-mono text-xs text-graphite-soft">Applying…</span>}
+      {run.isPending && <span className="font-mono text-xs text-tertiary">Applying…</span>}
       {run.isError && (
-        <span className="max-w-[240px] truncate text-xs text-critical" title={(run.error as Error).message}>
+        <OmniDot status="critical" className="max-w-[240px] truncate text-xs" title={(run.error as Error).message}>
           {(run.error as Error).message}
-        </span>
+        </OmniDot>
       )}
-      <button onClick={onDone} className="text-sm text-graphite transition hover:text-ink">
+      <button onClick={onDone} className="o-btn o-btn--secondary">
         Clear
       </button>
     </div>

@@ -1,5 +1,6 @@
 import type { IssueStatus, Priority, Severity, User } from "../lib/api";
 import { formatMinutes, formatMinutesLong, formatPair, sameUnit } from "../lib/duration";
+import { Attr, StatusDot as OmniDot, StatusTag, type Status } from "./omni";
 
 // ── Status ────────────────────────────────────────────────────────────────
 export const statusLabel: Record<IssueStatus, string> = {
@@ -12,95 +13,100 @@ export const statusLabel: Record<IssueStatus, string> = {
   reopened: "Reopened",
 };
 
-type Tone = { text: string; bg: string; border: string; dot: string };
-
-// Semantic color per lifecycle state, derived from the design tokens.
-export const statusTone: Record<IssueStatus, Tone> = {
-  open: { text: "text-blueprint", bg: "bg-blueprint-soft", border: "border-blueprint-border", dot: "bg-blueprint" },
-  reopened: { text: "text-blueprint", bg: "bg-blueprint-soft", border: "border-blueprint-border", dot: "bg-blueprint" },
-  ready_for_review: { text: "text-blueprint", bg: "bg-blueprint-soft", border: "border-blueprint-border", dot: "bg-blueprint" },
-  in_progress: { text: "text-high", bg: "bg-high-soft", border: "border-high-border", dot: "bg-high" },
-  blocked: { text: "text-critical", bg: "bg-critical-soft", border: "border-critical-border", dot: "bg-critical" },
-  resolved: { text: "text-resolved", bg: "bg-resolved-soft", border: "border-resolved-border", dot: "bg-resolved" },
-  closed: { text: "text-graphite", bg: "bg-panel", border: "border-hairline", dot: "bg-graphite" },
+/**
+ * Each lifecycle word's Omni UI status (ADR 0004: glyph and word, never colour alone).
+ * Work that is moving is info; work that needs someone (blocked, back again) is a
+ * warning; done is ok; closed without being done is neutral. Red is reserved for
+ * critical, so a blocked issue is ▲, not ■.
+ */
+export const issueStatus: Record<IssueStatus, Status> = {
+  open: "info",
+  in_progress: "info",
+  ready_for_review: "info",
+  reopened: "warning",
+  blocked: "warning",
+  resolved: "ok",
+  closed: "neutral",
 };
 
 export function StatusPill({ status }: { status: IssueStatus }) {
-  const t = statusTone[status];
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${t.bg} ${t.border} ${t.text}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
-      {statusLabel[status]}
-    </span>
-  );
+  return <StatusTag status={issueStatus[status]}>{statusLabel[status]}</StatusTag>;
 }
 
 /**
- * StatusDot is StatusPill's compact form: the same colour, no label, the name in a
- * tooltip. For dense lists where the title has to win the fight for horizontal space.
+ * StatusDot is StatusPill's compact form for dense lists: the glyph in the status
+ * colour and the word in text colour. There is no word-less form (status-tag.md).
  */
-export function StatusDot({ status }: { status: IssueStatus }) {
+export function StatusDot({ status, className = "" }: { status: IssueStatus; className?: string }) {
   return (
-    <span
-      title={statusLabel[status]}
-      aria-label={statusLabel[status]}
-      className={`h-2 w-2 shrink-0 rounded-full ${statusTone[status].dot}`}
-    />
+    <OmniDot status={issueStatus[status]} className={`shrink-0 text-xs ${className}`}>
+      {statusLabel[status]}
+    </OmniDot>
   );
 }
 
 // ── Severity ──────────────────────────────────────────────────────────────
-// The colored marker (dot + left rail bar) reads severity; the label stays ink.
-const severityColor: Record<Severity, string> = {
-  critical: "bg-critical",
-  high: "bg-high",
-  medium: "bg-medium",
-  low: "bg-graphite-soft",
+/** Severity mapped like On-Call's SEV levels: one category per step, red for critical only. */
+export const severityStatus: Record<Severity, Status> = {
+  critical: "critical",
+  high: "warning",
+  medium: "info",
+  low: "neutral",
 };
 
+const severityRail: Record<Severity, string> = {
+  critical: "bg-critical",
+  high: "bg-warning",
+  medium: "bg-info",
+  low: "bg-neutral",
+};
+
+const severityWord = (s: Severity) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * SeverityBar is the left rail on a row or card. It is decorative: the severity word is
+ * always beside it (SeverityMark in the list, the card's own line on the board).
+ */
 export function SeverityBar({ severity }: { severity?: Severity }) {
-  return <span className={`h-6 w-[3px] shrink-0 rounded-[2px] ${severity ? severityColor[severity] : "bg-graphite-soft"}`} />;
+  return (
+    <span
+      aria-hidden="true"
+      className={`h-6 w-[3px] shrink-0 rounded-[2px] ${severity ? severityRail[severity] : "bg-border-subtle"}`}
+    />
+  );
 }
 
 export function SeverityMark({ severity }: { severity?: Severity }) {
-  if (!severity) return <span className="text-sm text-graphite-soft">—</span>;
+  if (!severity) return <span className="text-sm text-tertiary">—</span>;
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className={`h-[7px] w-[7px] rounded-full ${severityColor[severity]}`} />
-      <span className="text-sm font-medium capitalize text-ink">{severity}</span>
-    </span>
+    <OmniDot status={severityStatus[severity]} className="text-sm font-medium">
+      {severityWord(severity)}
+    </OmniDot>
   );
 }
 
-const severityPillTone: Record<Severity, Tone> = {
-  critical: { text: "text-critical", bg: "bg-critical-soft", border: "border-critical-border", dot: "bg-critical" },
-  high: { text: "text-high", bg: "bg-high-soft", border: "border-high-border", dot: "bg-high" },
-  medium: { text: "text-medium", bg: "bg-panel", border: "border-hairline", dot: "bg-medium" },
-  low: { text: "text-graphite", bg: "bg-panel", border: "border-hairline", dot: "bg-graphite-soft" },
-};
+/** SeverityDot is SeverityMark at caption size, for cards. */
+export function SeverityDot({ severity }: { severity: Severity }) {
+  return (
+    <OmniDot status={severityStatus[severity]} className="text-xs">
+      {severityWord(severity)}
+    </OmniDot>
+  );
+}
 
 export function SeverityPill({ severity }: { severity?: Severity }) {
   if (!severity) return null;
-  const t = severityPillTone[severity];
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${t.bg} ${t.border} ${t.text}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
-      {severity}
-    </span>
-  );
+  return <StatusTag status={severityStatus[severity]}>{severityWord(severity)}</StatusTag>;
 }
 
 // ── Priority ──────────────────────────────────────────────────────────────
-// Emphasis scales down with priority: p0/p1 solid ink, then muted.
+// Priority is a rank, not a state, so it takes no status colour: emphasis scales down
+// with priority instead, p0/p1 solid, then muted.
 const priorityColor: Record<Priority, string> = {
-  p0: "font-semibold text-ink",
-  p1: "font-semibold text-ink",
-  p2: "font-medium text-graphite",
-  p3: "font-medium text-graphite-soft",
+  p0: "font-semibold text-primary",
+  p1: "font-semibold text-primary",
+  p2: "font-medium text-secondary",
+  p3: "font-medium text-tertiary",
 };
 
 export function PriorityText({ priority }: { priority: Priority }) {
@@ -108,11 +114,7 @@ export function PriorityText({ priority }: { priority: Priority }) {
 }
 
 export function PriorityChip({ priority }: { priority: Priority }) {
-  return (
-    <span className="rounded-sm border border-hairline bg-panel px-2 py-0.5 font-mono text-xs font-semibold text-ink">
-      {priority.toUpperCase()}
-    </span>
-  );
+  return <Attr className="font-mono font-semibold text-primary">{priority.toUpperCase()}</Attr>;
 }
 
 // ── Avatar ────────────────────────────────────────────────────────────────
@@ -127,7 +129,7 @@ export function Avatar({ user, size = 28 }: { user?: User; size?: number }) {
     return (
       <span
         title="Unassigned"
-        className="grid shrink-0 place-items-center bg-chip-empty font-mono font-semibold text-graphite"
+        className="grid shrink-0 place-items-center bg-sunken font-mono font-semibold text-secondary"
         style={{ width: size, height: size, borderRadius: radius, fontSize }}
       >
         –
@@ -137,7 +139,7 @@ export function Avatar({ user, size = 28 }: { user?: User; size?: number }) {
   return (
     <span
       title={user.display_name || user.email}
-      className="grid shrink-0 place-items-center overflow-hidden bg-chip font-mono font-semibold text-white"
+      className="grid shrink-0 place-items-center overflow-hidden bg-inverse font-mono font-semibold text-inverse"
       style={{ width: size, height: size, borderRadius: radius, fontSize }}
     >
       {/* The image sits over the initials rather than replacing them, so a URL that
@@ -195,18 +197,18 @@ export function DueChip({
 }) {
   if (!dueAt) return null;
   const overdue = !resolved && new Date(dueAt).getTime() < (now ?? Date.now());
-  return (
-    <span
-      title={new Date(dueAt).toLocaleString()}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-px text-xs font-medium ${
-        overdue
-          ? "border-critical-border bg-critical-soft text-critical"
-          : "border-hairline bg-panel text-graphite"
-      }`}
-    >
-      {overdue ? "⚠" : "⏱"} {relativeDue(dueAt, now)}
-    </span>
-  );
+  const when = new Date(dueAt).toLocaleString();
+  // Late is a warning, not critical: red stays with a breached SLA and critical severity.
+  if (overdue) {
+    return (
+      <StatusTag status="warning" title={`Due ${when}`}>
+        {relativeDue(dueAt, now)}
+      </StatusTag>
+    );
+  }
+  // A date already past on finished work reads as history ("2 days late"), not a deadline.
+  const past = new Date(dueAt).getTime() < (now ?? Date.now());
+  return <Attr title={`Due ${when}`}>{past ? relativeDue(dueAt, now) : `due ${relativeDue(dueAt, now)}`}</Attr>;
 }
 
 /**
@@ -218,16 +220,12 @@ export function SLAPill({ sla }: { sla?: { state: string } }) {
   if (!sla || (sla.state !== "breached" && sla.state !== "at_risk")) return null;
   const breached = sla.state === "breached";
   return (
-    <span
+    <StatusTag
+      status={breached ? "critical" : "warning"}
       title={breached ? "Past its SLA target" : "Approaching its SLA target"}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-px text-xs font-semibold ${
-        breached
-          ? "border-critical-border bg-critical-soft text-critical"
-          : "border-high-border bg-high-soft text-high"
-      }`}
     >
       SLA {breached ? "breached" : "at risk"}
-    </span>
+    </StatusTag>
   );
 }
 
@@ -237,7 +235,7 @@ export function SLAPill({ sla }: { sla?: { state: string } }) {
  * EffortBar shows estimate vs spent as one bar rather than two numbers.
  *
  * The bar is the estimate; the fill is what has been spent against it. Over-run
- * turns the fill critical and clamps at full width instead of overflowing — a bar
+ * turns the fill to the warning colour, says "over" beside it, and clamps at full width instead of overflowing — a bar
  * that runs off its own track is a rendering bug, not a signal.
  */
 export function EffortBar({
@@ -257,7 +255,7 @@ export function EffortBar({
   // rather than a bar that would imply a budget nobody set.
   if (!estimate) {
     return (
-      <span className={`text-xs font-medium text-graphite ${className}`}>
+      <span className={`text-xs font-medium text-secondary ${className}`}>
         {formatMinutes(spent)} spent · no estimate
       </span>
     );
@@ -268,16 +266,20 @@ export function EffortBar({
     <span className={`flex flex-col gap-1 ${className}`}>
       <span className="flex items-baseline justify-between gap-2 text-xs">
         <span
-          className={`font-medium ${over ? "text-critical" : "text-graphite"}`}
+          className="font-medium text-secondary"
           title={`${formatMinutesLong(spent)} spent against ${formatMinutesLong(estimate)} estimated`}
         >
           {formatPair(spent, estimate)}
         </span>
-        {over && <span className="font-semibold text-critical">over</span>}
+        {over && (
+          <OmniDot status="warning" className="font-semibold">
+            over
+          </OmniDot>
+        )}
       </span>
-      <span className="h-1.5 w-full overflow-hidden rounded-full bg-panel">
+      <span className="h-1.5 w-full overflow-hidden rounded-full bg-sunken">
         <span
-          className={`block h-full rounded-full ${over ? "bg-critical" : "bg-blueprint"}`}
+          className={`block h-full rounded-full ${over ? "bg-warning" : "bg-accent"}`}
           style={{ width: `${ratio * 100}%` }}
         />
       </span>
@@ -299,7 +301,7 @@ export function EffortNote({ effort }: { effort?: { issues: number; estimated: n
   return (
     <span title={`${effort.estimated} of ${effort.issues} issues estimated`}>
       {effort.estimated > 0 && <>{fmt(effort.estimate_minutes)} est</>}
-      {partial && <span className="text-graphite-soft"> ({effort.estimated}/{effort.issues})</span>}
+      {partial && <span className="text-tertiary"> ({effort.estimated}/{effort.issues})</span>}
       {effort.spent_minutes > 0 && (
         <>
           {effort.estimated > 0 && " · "}
@@ -318,17 +320,18 @@ export function EffortNote({ effort }: { effort?: { issues: number; estimated: n
 export function ChecklistChip({ progress }: { progress?: { done: number; total: number } }) {
   if (!progress || progress.total === 0) return null;
   const complete = progress.done === progress.total;
+  const title = `${progress.done} of ${progress.total} checklist items done`;
+  if (complete) {
+    return (
+      <StatusTag status="ok" title={title} className="font-mono">
+        {progress.done}/{progress.total}
+      </StatusTag>
+    );
+  }
   return (
-    <span
-      title={`${progress.done} of ${progress.total} checklist items done`}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-px font-mono text-xs ${
-        complete
-          ? "border-resolved-border bg-resolved-soft text-resolved"
-          : "border-hairline bg-panel text-graphite"
-      }`}
-    >
-      {complete ? "☑" : "☐"} {progress.done}/{progress.total}
-    </span>
+    <Attr title={title} className="font-mono">
+      ☐ {progress.done}/{progress.total}
+    </Attr>
   );
 }
 
@@ -336,20 +339,14 @@ export function ChecklistChip({ progress }: { progress?: { done: number; total: 
 export function EstimateChip({ minutes }: { minutes?: number | null }) {
   if (!minutes) return null;
   return (
-    <span
-      title={`Estimated ${formatMinutesLong(minutes)}`}
-      className="rounded-full border border-hairline bg-panel px-2 py-px font-mono text-xs text-graphite"
-    >
+    <Attr title={`Estimated ${formatMinutesLong(minutes)}`} className="font-mono">
       {formatMinutes(minutes)}
-    </span>
+    </Attr>
   );
 }
 
 // ── Labels ────────────────────────────────────────────────────────────────
+/** A label is an attribute, not a status: an outlined word with no glyph and no status colour. */
 export function LabelChip({ name }: { name: string }) {
-  return (
-    <span className="rounded-full border border-hairline bg-panel px-2 py-px text-xs font-medium text-graphite">
-      {name}
-    </span>
-  );
+  return <Attr>{name}</Attr>;
 }

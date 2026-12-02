@@ -11,6 +11,7 @@ Git-native, API-first, automatable — not a Jira clone.
 
 - **Backend:** Go (version per `go.mod`), chi, pgx, River (Postgres job queue), koanf, slog, Prometheus, OpenAPI 3.1.
 - **Frontend:** React 18, TypeScript, Vite, TailwindCSS, TanStack Query, hand-written typed API client. Light + dark themes.
+- **Design system:** [Omni UI](https://github.com/pod32g/omni-ui) 0.4.0, cobalt tint. `web/public/omni-ui.css` and `omni-ui.js` are copied unedited from the release tag (`git -C <omni-ui> show 0.4.0:dist/omni-ui.css > web/public/omni-ui.css`, likewise the JS) and loaded outside the bundler. The Tailwind theme resolves to its `--omni-*` tokens (`web/tailwind.config.ts`), and `o-*` classes are used where a component exists. System fonts only.
 - **Infra:** PostgreSQL 16, Redis 7, Docker.
 
 ## Quickstart (self-hosted)

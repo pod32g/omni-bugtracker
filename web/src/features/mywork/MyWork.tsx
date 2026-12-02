@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, type Issue } from "../../lib/api";
 import { timeAgo } from "../../lib/activity";
 import { LabelChip, PriorityText, StatusPill } from "../../components/Badges";
+import { Notice } from "../../components/omni";
 
 /**
  * The four questions somebody actually has when they sit down, in the order they matter:
@@ -23,9 +24,9 @@ const PER_SECTION = 8;
 export function MyWork() {
   return (
     <div>
-      <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-hairline bg-paper/80 px-4 pb-5 pt-5 backdrop-blur md:px-9 md:pt-7">
-        <h1 className="text-2xl font-bold leading-none tracking-[-0.02em] text-ink md:text-[30px]">My work</h1>
-        <p className="font-mono text-xs uppercase tracking-[0.06em] text-graphite">
+      <div className="sticky top-0 z-10 flex flex-col gap-1.5 border-b border-subtle bg-surface px-4 pb-5 pt-5 backdrop-blur md:px-9 md:pt-7">
+        <h1 className="o-page-header__title">My work</h1>
+        <p className="o-page-header__lead text-sm">
           Across every project · not scoped to the switcher
         </p>
       </div>
@@ -52,28 +53,28 @@ function Section({ title, filter, hint }: { title: string; filter: string; hint:
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline gap-2.5">
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
-        {total > 0 && <span className="font-mono text-xs text-graphite">{total}</span>}
-        <span className="hidden text-xs text-graphite-soft sm:inline">{hint}</span>
+        <h2 className="text-sm font-semibold text-primary">{title}</h2>
+        {total > 0 && <span className="font-mono text-xs text-secondary">{total}</span>}
+        <span className="hidden text-xs text-tertiary sm:inline">{hint}</span>
         <span className="grow" />
         {total > items.length && (
           <Link
             to={`/issues?filter=${encodeURIComponent(filter)}`}
-            className="text-xs font-semibold text-blueprint transition hover:opacity-80"
+            className="text-xs font-semibold text-accent transition hover:opacity-80"
           >
             View all {total}
           </Link>
         )}
       </div>
 
-      {q.isError && <p className="text-sm text-critical">{(q.error as Error).message}</p>}
+      {q.isError && <Notice status="critical">{(q.error as Error).message}</Notice>}
       {q.isSuccess && items.length === 0 && (
-        <p className="rounded-md border border-dashed border-hairline px-3 py-4 text-xs text-graphite-soft">
+        <p className="rounded-control border border-dashed border-subtle px-3 py-4 text-xs text-tertiary">
           Nothing here.
         </p>
       )}
       {items.length > 0 && (
-        <div className="overflow-hidden rounded-md border border-hairline">
+        <div className="overflow-hidden rounded-control border border-subtle">
           {items.map((issue) => (
             <Row key={issue.id} issue={issue} />
           ))}
@@ -87,14 +88,14 @@ function Row({ issue }: { issue: Issue }) {
   return (
     <Link
       to={`/issues/${issue.key}`}
-      className="flex items-center gap-2 border-b border-hairline bg-paper px-3 py-2.5 transition last:border-b-0 hover:bg-panel/60 sm:gap-3"
+      className="flex items-center gap-2 border-b border-subtle bg-surface px-3 py-2.5 transition last:border-b-0 hover:bg-hover sm:gap-3"
     >
       {/* The project chip is the whole point of this page — every row could be anywhere. */}
-      <span className="shrink-0 rounded-sm bg-blueprint-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-blueprint">
+      <span className="shrink-0 rounded-sm bg-selected px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent">
         {issue.project_key}
       </span>
-      <span className="shrink-0 font-mono text-xs font-medium text-blueprint">{issue.key}</span>
-      <span className="min-w-0 grow truncate text-sm text-ink" title={issue.title}>
+      <span className="shrink-0 font-mono text-xs font-medium text-accent">{issue.key}</span>
+      <span className="min-w-0 grow truncate text-sm text-primary" title={issue.title}>
         {issue.title}
       </span>
       <span className="hidden shrink-0 items-center gap-1.5 lg:flex">
@@ -106,7 +107,7 @@ function Row({ issue }: { issue: Issue }) {
       <span className="shrink-0">
         <StatusPill status={issue.status} />
       </span>
-      <span className="hidden w-14 shrink-0 text-right font-mono text-xs text-graphite-soft md:block">
+      <span className="hidden w-14 shrink-0 text-right font-mono text-xs text-tertiary md:block">
         {timeAgo(issue.updated_at)}
       </span>
     </Link>

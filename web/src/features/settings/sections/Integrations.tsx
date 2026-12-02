@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type InboundIntegration } from "../../../lib/api";
 import { Card, ErrorLine, inputClass, quietButtonClass } from "../ui";
+import { Notice, StatusDot } from "../../../components/omni";
 
 const BLURB: Record<string, string> = {
   // GitHub only — git.Parse rejects every other provider value with "unsupported git
@@ -31,7 +32,7 @@ export function IntegrationsSection() {
         description="Endpoints other systems post into. Changes here take effect on the next delivery — no redeploy — and override config.yaml until you clear them."
       >
         <ErrorLine error={settings.error} />
-        {settings.isLoading && <p className="text-sm text-graphite">Loading…</p>}
+        {settings.isLoading && <p className="text-sm text-secondary">Loading…</p>}
         <div className="flex flex-col gap-3">
           {inbound.map((it) => (
             <InboundRow key={it.source} it={it} />
@@ -43,16 +44,16 @@ export function IntegrationsSection() {
         title="Outbound delivery"
         description="Where push notifications go. Read-only: the client is built once at startup, and which host Omni-Notify runs on is deployment topology like the database DSN — it belongs in config.yaml, not in a form."
       >
-        <div className="flex flex-wrap items-center gap-3 rounded-md border border-hairline p-3.5">
-          <StatusDot ok={!!notify?.enabled} />
+        <div className="flex flex-wrap items-center gap-3 rounded-control border border-subtle p-3.5">
+          <StatusDot status={notify?.enabled ? "ok" : "neutral"}>{notify?.enabled ? "On" : "Off"}</StatusDot>
           <div className="min-w-0 grow">
-            <div className="text-sm font-medium text-ink">Omni-Notify</div>
-            <div className="truncate font-mono text-xs text-graphite-soft">
+            <div className="text-sm font-medium text-primary">Omni-Notify</div>
+            <div className="truncate font-mono text-xs text-tertiary">
               {notify?.enabled ? notify.base_url || "no base URL set" : "disabled"}
               {notify?.timeout ? ` · timeout ${notify.timeout}` : ""}
             </div>
           </div>
-          <span className="shrink-0 font-mono text-[10px] uppercase tracking-caps text-graphite-soft">config</span>
+          <span className="text-caption font-semibold shrink-0 text-secondary">config</span>
         </div>
       </Card>
     </>
@@ -81,27 +82,28 @@ function InboundRow({ it }: { it: InboundIntegration }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-hairline p-3.5">
+    <div className="flex flex-col gap-3 rounded-control border border-subtle p-3.5">
       {/* Not flex-wrap: the blurbs differ in length, and wrapping put the toggle on
           its own line for some sources and not others. */}
       <div className="flex items-center gap-3">
-        <StatusDot ok={it.healthy} />
+        <StatusDot status={!it.enabled ? "neutral" : it.healthy ? "ok" : "critical"}>
+          {!it.enabled ? "Off" : it.healthy ? "Receiving" : "Rejecting"}
+        </StatusDot>
         <div className="min-w-0 grow">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium capitalize text-ink">{it.source}</span>
-            <span className="shrink-0 font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+            <span className="text-sm font-medium capitalize text-primary">{it.source}</span>
+            <span className="text-caption font-semibold shrink-0 text-secondary">
               {it.enabled ? "on" : "off"} · {it.enabled_from}
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-graphite-soft">{BLURB[it.source]}</p>
+          <p className="text-xs leading-relaxed text-tertiary">{BLURB[it.source]}</p>
         </div>
-        <label className="flex shrink-0 items-center gap-2 text-sm text-ink">
+        <label className="o-check text-sm shrink-0">
           <input
             type="checkbox"
             checked={it.enabled}
             disabled={save.isPending}
             onChange={(e) => save.mutate({ enabled: e.target.checked })}
-            className="h-4 w-4 accent-blueprint"
           />
           Enabled
         </label>
@@ -110,14 +112,14 @@ function InboundRow({ it }: { it: InboundIntegration }) {
       {/* The failure this whole view exists for: switched on, no secret, every
           delivery rejected with a 503 that only the sender ever sees. */}
       {!it.healthy && (
-        <p className="rounded-md border border-critical/40 bg-critical-soft/40 p-2.5 text-sm text-critical">
+        <Notice status="critical">
           Enabled with no signing secret — every delivery is being rejected. Set one below, or switch it off.
-        </p>
+        </Notice>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
         <code
-          className="min-w-0 grow truncate rounded-md border border-hairline bg-panel px-2.5 py-1.5 font-mono text-xs text-graphite"
+          className="min-w-0 grow truncate rounded-control border border-subtle bg-sunken px-2.5 py-1.5 font-mono text-xs text-secondary"
           title={it.endpoint}
         >
           {it.endpoint}
@@ -139,7 +141,7 @@ function InboundRow({ it }: { it: InboundIntegration }) {
         <button
           disabled={!secret.trim() || save.isPending}
           onClick={() => save.mutate({ webhook_secret: secret.trim() })}
-          className="h-[38px] rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary"
         >
           {save.isPending ? "Saving…" : it.has_secret ? "Rotate" : "Set secret"}
         </button>
@@ -162,6 +164,3 @@ function InboundRow({ it }: { it: InboundIntegration }) {
   );
 }
 
-function StatusDot({ ok }: { ok: boolean }) {
-  return <span className={`h-2 w-2 shrink-0 rounded-full ${ok ? "bg-resolved" : "bg-critical"}`} />;
-}

@@ -5,9 +5,10 @@ import { api, type Board as BoardConfig, type BoardColumn, type Issue, type Issu
 import { useProject } from "../../lib/project";
 import { issueKeys } from "../../lib/queryKeys";
 import { useShortcut } from "../../lib/shortcuts";
-import { Avatar, LabelChip, PriorityText, SeverityBar, statusLabel } from "../../components/Badges";
+import { Avatar, LabelChip, PriorityText, SeverityBar, SeverityDot, statusLabel } from "../../components/Badges";
 import { BulkBar } from "../../components/BulkBar";
 import { IconGear, IconPlus } from "../../components/icons";
+import { Notice, StatusDot, StatusTag } from "../../components/omni";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 const ALL_STATUSES: IssueStatus[] = [
@@ -179,10 +180,10 @@ export function Board() {
   return (
     // Room under the last cards while the bulk bar floats over the bottom of the page.
     <div className={selectedIds.length > 0 ? "pb-24" : ""}>
-      <div className="sticky top-0 z-10 flex items-end justify-between border-b border-hairline bg-paper/80 px-4 md:px-9 pb-5 pt-7 backdrop-blur">
+      <div className="sticky top-0 z-10 flex items-end justify-between border-b border-subtle bg-surface px-4 md:px-9 pb-5 pt-7 backdrop-blur">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[30px] font-bold leading-none tracking-[-0.02em] text-ink">Board</h1>
-          <p className="font-mono text-xs uppercase tracking-[0.06em] text-graphite">
+          <h1 className="o-page-header__title">Board</h1>
+          <p className="o-page-header__lead text-sm">
             {issues.isLoading || issues.isFetchingNextPage
               ? `Loading… ${items.length}/${total}`
               : `Project ${projectKey || "—"} · ${items.length} issues`}
@@ -190,12 +191,13 @@ export function Board() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {transition.isPending && <span className="font-mono text-xs text-graphite-soft">Moving…</span>}
+          {transition.isPending && <span className="font-mono text-xs text-tertiary">Moving…</span>}
           {canManage && board.data && (
             <button
               onClick={() => setConfiguring((c) => !c)}
-              className={`flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition ${
-                configuring ? "border-blueprint bg-blueprint-soft text-blueprint" : "border-hairline text-graphite hover:border-graphite hover:text-ink"
+              aria-pressed={configuring}
+              className={`flex h-9 items-center gap-1.5 rounded-control border px-3 text-sm font-medium transition ${
+                configuring ? "border-accent bg-selected text-accent" : "border-subtle text-secondary hover:border-strong hover:text-primary"
               }`}
             >
               <IconGear size={15} />
@@ -206,8 +208,8 @@ export function Board() {
       </div>
 
       {activeIteration && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-hairline px-4 md:px-9 py-3">
-          <span className="font-mono text-[11px] uppercase tracking-caps text-graphite-soft">Scope</span>
+        <div className="flex flex-wrap items-center gap-3 border-b border-subtle px-4 md:px-9 py-3">
+          <span className="text-caption font-semibold text-secondary">Scope</span>
           {(
             [
               ["iteration", activeIteration.name],
@@ -217,10 +219,11 @@ export function Board() {
             <button
               key={value}
               onClick={() => setScope(value)}
+              aria-pressed={scope === value}
               className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                 scope === value
-                  ? "border-blueprint bg-blueprint-soft text-blueprint"
-                  : "border-hairline text-graphite hover:border-graphite hover:text-ink"
+                  ? "border-accent bg-selected text-accent"
+                  : "border-subtle text-secondary hover:border-strong hover:text-primary"
               }`}
             >
               {label}
@@ -228,7 +231,7 @@ export function Board() {
           ))}
           <Link
             to={`/issues?filter=${encodeURIComponent("is:open iteration:none")}`}
-            className="ml-auto text-xs font-semibold text-blueprint transition hover:opacity-80"
+            className="ml-auto text-xs font-semibold text-accent transition hover:opacity-80"
           >
             Backlog →
           </Link>
@@ -237,10 +240,16 @@ export function Board() {
 
       {configuring && board.data && <BoardConfigPanel board={board.data} projectKey={projectKey} />}
 
-      {issues.isError && <div className="px-4 md:px-9 py-6 text-sm text-critical">{(issues.error as Error).message}</div>}
-      {board.isError && <div className="px-4 md:px-9 py-6 text-sm text-critical">{(board.error as Error).message}</div>}
+      {issues.isError && <div className="px-4 md:px-9 py-6">
+          <Notice status="critical" inline={false}>{(issues.error as Error).message}</Notice>
+        </div>}
+      {board.isError && <div className="px-4 md:px-9 py-6">
+          <Notice status="critical" inline={false}>{(board.error as Error).message}</Notice>
+        </div>}
       {transition.isError && (
-        <div className="px-4 md:px-9 py-3 text-sm text-critical">{(transition.error as Error).message}</div>
+        <div className="px-4 md:px-9 py-3">
+          <Notice status="critical" inline={false}>{(transition.error as Error).message}</Notice>
+        </div>
       )}
       {/*
         Truncation has two causes and they need different words. Hitting the cap is
@@ -250,22 +259,22 @@ export function Board() {
         fault as a limit.
       */}
       {isFetchNextPageError && (
-        <div className="flex flex-wrap items-center gap-3 px-4 md:px-9 py-3 text-sm text-critical">
-          <span>
-            Couldn&rsquo;t load all issues — showing {items.length} of {total}. Column counts and WIP
-            warnings are incomplete.
-          </span>
-          <button
-            type="button"
-            onClick={() => fetchNextPage()}
-            className="rounded border border-critical px-2 py-1 font-medium hover:bg-critical/10"
+        <div className="px-4 py-3 md:px-9">
+          <Notice
+            status="critical"
+            action={
+              <button type="button" onClick={() => fetchNextPage()} className="o-btn o-btn--secondary shrink-0">
+                Retry
+              </button>
+            }
           >
-            Retry
-          </button>
+            Couldn&rsquo;t load all issues — showing {items.length} of {total}. Column counts and WIP warnings are
+            incomplete.
+          </Notice>
         </div>
       )}
       {truncated && !isFetchingNextPage && !isFetchNextPageError && (
-        <div className="px-4 md:px-9 py-3 text-sm text-graphite">
+        <div className="px-4 md:px-9 py-3 text-sm text-secondary">
           Showing {items.length} of {total} issues — this board is capped at {BOARD_MAX_ISSUES}. Use the
           issue list with a filter to narrow it down.
         </div>
@@ -275,7 +284,7 @@ export function Board() {
         {lanes.map((lane) => (
           <div key={lane.label || "all"} className="flex flex-col gap-2">
             {lane.label && (
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-caps text-graphite">
+              <span className="text-caption font-semibold text-secondary">
                 {lane.label} · {lane.issues.length}
               </span>
             )}
@@ -342,8 +351,8 @@ function Column({
       // min-height only has to keep an all-empty board droppable. It used to reserve
       // a full viewport per column, which is why a board with three empty columns was
       // three screens of nothing.
-      className={`flex w-[85vw] max-w-[300px] shrink-0 snap-start flex-col gap-3 rounded-lg border p-3 sm:w-[300px] ${
-        overWip ? "border-critical/50 bg-critical-soft/30" : "border-hairline bg-panel"
+      className={`flex w-[85vw] max-w-[300px] shrink-0 snap-start flex-col gap-3 rounded-card border p-3 sm:w-[300px] ${
+        overWip ? "border-warning bg-warning-wash" : "border-subtle bg-sunken"
       } ${compact ? "min-h-[120px]" : "min-h-[180px]"}`}
     >
       <div className="flex items-center justify-between px-1">
@@ -360,15 +369,23 @@ function Column({
               if (el) el.indeterminate = selectedHere > 0 && !allSelected;
             }}
             onChange={() => onSelectAll(!allSelected)}
-            className="accent-blueprint disabled:opacity-30"
+            className="accent-accent disabled:opacity-30"
           />
-          <span className="truncate text-sm font-semibold text-ink" title={column.statuses.map((s) => statusLabel[s]).join(", ")}>
+          <span className="truncate text-sm font-semibold text-primary" title={column.statuses.map((s) => statusLabel[s]).join(", ")}>
             {column.name}
           </span>
         </span>
-        <span className={`font-mono text-xs ${overWip ? "font-bold text-critical" : "text-graphite-soft"}`}>
-          {column.wip_limit != null ? `${totalInColumn}/${column.wip_limit}` : issues.length}
-        </span>
+        {overWip ? (
+          // Over the WIP limit is a warning (glyph and word), not critical.
+          <StatusDot status="warning" className="font-mono text-xs font-semibold" title="Over the WIP limit">
+            {totalInColumn}/{column.wip_limit}
+            <span className="o-visually-hidden"> over the WIP limit</span>
+          </StatusDot>
+        ) : (
+          <span className="font-mono text-xs text-tertiary">
+            {column.wip_limit != null ? `${totalInColumn}/${column.wip_limit}` : issues.length}
+          </span>
+        )}
       </div>
       <div
         className={`flex flex-1 flex-col ${
@@ -388,7 +405,7 @@ function Column({
         ))}
         <DropGap onDrop={onDropAt(issues.length)} last />
         {issues.length === 0 && (
-          <div className="grid min-h-[60px] flex-1 place-items-center rounded-md border border-dashed border-hairline text-xs text-graphite-soft">
+          <div className="grid min-h-[60px] flex-1 place-items-center rounded-control border border-dashed border-subtle text-xs text-tertiary">
             Drop here
           </div>
         )}
@@ -417,7 +434,7 @@ function DropGap({ onDrop, last = false }: { onDrop: (e: DragEvent) => void; las
         setOver(false);
         onDrop(e);
       }}
-      className={`rounded transition-all ${over ? "my-1 h-6 bg-blueprint/30" : last ? "h-2" : "h-1.5"}`}
+      className={`rounded transition-all ${over ? "my-1 h-6 bg-selected" : last ? "h-2" : "h-1.5"}`}
     />
   );
 }
@@ -449,13 +466,13 @@ function BoardConfigPanel({ board, projectKey }: { board: BoardConfig; projectKe
   const err = setSwimlane.error ?? patchCol.error ?? addCol.error ?? delCol.error;
 
   return (
-    <div className="flex flex-col gap-3 border-b border-hairline bg-panel/60 px-4 md:px-9 py-4">
+    <div className="flex flex-col gap-3 border-b border-subtle bg-raised px-4 md:px-9 py-4">
       <div className="flex items-center gap-3">
-        <span className="font-mono text-[10px] font-medium uppercase tracking-caps text-graphite-soft">Swimlanes</span>
+        <span className="text-caption font-semibold text-secondary">Swimlanes</span>
         <select
           value={board.swimlane}
           onChange={(e) => setSwimlane.mutate(e.target.value as BoardConfig["swimlane"])}
-          className="rounded-md border border-hairline bg-paper px-2 py-1.5 text-sm text-ink outline-none focus:border-blueprint"
+          className="o-input w-auto"
         >
           <option value="none">none</option>
           <option value="assignee">by assignee</option>
@@ -484,12 +501,12 @@ function BoardConfigPanel({ board, projectKey }: { board: BoardConfig; projectKe
               if (e.key === "Enter" && newName.trim()) addCol.mutate();
             }}
             placeholder="New column name…"
-            className="w-48 rounded-md border border-hairline bg-paper px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+            className="o-input w-48"
           />
           <button
             disabled={!newName.trim() || addCol.isPending}
             onClick={() => addCol.mutate()}
-            className="flex h-8 items-center gap-1 rounded-md bg-blueprint px-3 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+            className="o-btn o-btn--primary gap-1"
           >
             <IconPlus size={13} />
             Add column
@@ -523,7 +540,7 @@ function ColumnConfigRow({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-md border border-hairline bg-paper px-3 py-2">
+    <div className="flex flex-wrap items-center gap-2 rounded-control border border-subtle bg-surface px-3 py-2">
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -532,7 +549,7 @@ function ColumnConfigRow({
           if (n && n !== column.name) onPatch({ name: n });
           else setName(column.name);
         }}
-        className="w-32 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-sm font-semibold text-ink outline-none transition hover:border-hairline focus:border-blueprint"
+        className="w-32 rounded-control border border-transparent bg-transparent px-1.5 py-1 text-sm font-semibold text-primary transition hover:border-subtle focus:border-accent"
       />
       <div className="flex flex-wrap gap-1">
         {ALL_STATUSES.map((s) => {
@@ -541,10 +558,11 @@ function ColumnConfigRow({
             <button
               key={s}
               onClick={() => toggleStatus(s)}
+              aria-pressed={active}
               className={`rounded-full border px-2 py-0.5 font-mono text-[10px] transition ${
                 active
-                  ? "border-blueprint bg-blueprint-soft text-blueprint"
-                  : "border-hairline text-graphite-soft hover:border-graphite"
+                  ? "border-accent bg-selected text-accent"
+                  : "border-subtle text-tertiary hover:border-strong"
               }`}
             >
               {s}
@@ -553,7 +571,7 @@ function ColumnConfigRow({
         })}
       </div>
       <span className="grow" />
-      <label className="flex items-center gap-1 font-mono text-xs text-graphite-soft">
+      <label className="flex items-center gap-1 font-mono text-xs text-tertiary">
         wip
         <input
           type="number"
@@ -561,14 +579,14 @@ function ColumnConfigRow({
           value={column.wip_limit ?? ""}
           placeholder="∞"
           onChange={(e) => onPatch({ wip_limit: e.target.value === "" ? -1 : Number(e.target.value) })}
-          className="w-14 rounded-md border border-hairline bg-paper px-1.5 py-1 text-sm text-ink outline-none focus:border-blueprint"
+          className="o-input w-14"
         />
       </label>
       <button
         disabled={isFirst}
         onClick={() => onPatch({ position: column.position - 1 })}
         aria-label="Move column left"
-        className="rounded-md border border-hairline px-2 py-1 text-xs text-graphite transition hover:border-graphite disabled:opacity-30"
+        className="rounded-control border border-subtle px-2 py-1 text-xs text-secondary transition hover:border-strong disabled:opacity-30"
       >
         ←
       </button>
@@ -576,13 +594,13 @@ function ColumnConfigRow({
         disabled={isLast}
         onClick={() => onPatch({ position: column.position + 1 })}
         aria-label="Move column right"
-        className="rounded-md border border-hairline px-2 py-1 text-xs text-graphite transition hover:border-graphite disabled:opacity-30"
+        className="rounded-control border border-subtle px-2 py-1 text-xs text-secondary transition hover:border-strong disabled:opacity-30"
       >
         →
       </button>
       <button
         onClick={onDelete}
-        className="rounded-md border border-hairline px-2 py-1 text-xs text-critical transition hover:border-critical"
+        className="rounded-control border border-subtle px-2 py-1 text-xs text-secondary transition hover:border-strong hover:text-primary"
       >
         ✕
       </button>
@@ -624,18 +642,18 @@ function BoardCard({
           e.preventDefault();
           onSelect(false);
         }}
-        className={`flex cursor-grab flex-col gap-2 rounded-md border p-2.5 transition active:cursor-grabbing ${
-          selected ? "border-blueprint bg-blueprint-soft/40" : "border-hairline bg-paper hover:border-graphite"
+        className={`flex cursor-grab flex-col gap-2 rounded-control border p-2.5 transition active:cursor-grabbing ${
+          selected ? "border-accent bg-selected" : "border-subtle bg-surface hover:border-strong"
         }`}
       >
         <div className="flex items-start gap-2 pr-5">
           <SeverityBar severity={issue.severity} />
-          <span className="grow text-sm font-medium leading-tight text-ink">{issue.title}</span>
+          <span className="grow text-sm font-medium leading-tight text-primary">{issue.title}</span>
         </div>
         {issue.open_blockers > 0 && (
-          <span className="self-start rounded-full bg-critical-soft px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-caps text-critical">
+          <StatusTag status="warning" className="self-start">
             blocked · {issue.open_blockers}
-          </span>
+          </StatusTag>
         )}
         {issue.labels && issue.labels.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -646,8 +664,10 @@ function BoardCard({
         )}
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-2">
-            <span className="font-mono text-xs font-medium text-blueprint">{issue.key}</span>
+            <span className="font-mono text-xs font-medium text-accent">{issue.key}</span>
             <PriorityText priority={issue.priority} />
+            {/* The rail is colour only, so the card says the severity in words too. */}
+            {issue.severity && <SeverityDot severity={issue.severity} />}
           </span>
           <Avatar user={issue.assignee} size={22} />
         </div>
@@ -662,7 +682,7 @@ function BoardCard({
         checked={selected}
         readOnly
         onClick={(e) => onSelect(e.shiftKey)}
-        className={`absolute right-2.5 top-2.5 accent-blueprint transition-opacity ${
+        className={`absolute right-2.5 top-2.5 accent-accent transition-opacity ${
           selected || selecting
             ? "opacity-100"
             : "opacity-0 focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"

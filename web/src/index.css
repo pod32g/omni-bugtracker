@@ -1,84 +1,19 @@
-@tailwind base;
+/* Omni UI (public/omni-ui.css, linked from index.html) supplies the tokens, the base
+   rules and the o-* components. Its selectors are all :where(), so any element selector
+   would beat them: Tailwind's preflight (`button { background-color: transparent }`,
+   `a { color: inherit }`) flattened o-btn and recoloured links. Preflight therefore sits
+   in a cascade layer, which loses to every unlayered rule whatever its specificity:
+   Omni UI's base and components win over it, and utilities still win over Omni UI. */
+@layer tw-base {
+  @tailwind base;
+}
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens as "R G B" channel triplets so Tailwind opacity utilities work.
-   Light is the default; adding `.dark` on <html> flips the whole palette. Values
-   mirror the Paper design system (light) and its "Blueprint at Night" dark variant. */
-:root {
-  --color-paper: 255 255 255;
-  --color-panel: 245 247 250;
-  --color-mist: 250 251 252;
-  --color-hairline: 228 232 239;
-  --color-ink: 19 25 35;
-  --color-graphite: 92 104 121;
-  --color-graphite-soft: 138 148 166;
-  --color-blueprint: 42 76 219;
-  --color-blueprint-soft: 234 238 252;
-  --color-blueprint-border: 205 216 247;
-  --color-critical: 218 54 51;
-  --color-critical-soft: 251 235 234;
-  --color-critical-border: 243 210 209;
-  --color-high: 194 98 14;
-  --color-high-soft: 251 244 233;
-  --color-high-border: 240 226 200;
-  --color-resolved: 31 138 84;
-  --color-resolved-soft: 231 243 236;
-  --color-resolved-border: 207 232 217;
-  --color-medium: 91 107 140;
-  --color-terminal: 15 20 32;
-  --color-terminal-ink: 199 210 228;
-  --color-chip: 19 25 35;
-  --color-chip-empty: 237 239 243;
-  color-scheme: light;
-}
-
-/* Dark mode — a true neutral dark theme built on the Atlassian Design System's
-   refreshed DarkNeutral ramp (near-achromatic greys — no navy/purple tint) with
-   ADS semantic accents. Accents follow ADS's own light→dark symmetry: bold text
-   uses the 400 shade, subtle surfaces the 1000 shade, borders the 900 shade.
-   Values scraped from atlassian.design/foundations/color/color-palette. */
-.dark {
-  --color-paper: 31 31 33;            /* #1F1F21  DarkNeutral100 · surface */
-  --color-panel: 43 44 47;            /* #2B2C2F  DarkNeutral250 · raised / hover / inline code */
-  --color-mist: 24 25 26;             /* #18191A  DarkNeutral0 · sunken subtle bg */
-  --color-hairline: 61 63 67;         /* #3D3F43  DarkNeutral350 · border */
-  --color-ink: 206 207 210;           /* #CECFD2  DarkNeutral1000 · primary text */
-  --color-graphite: 169 171 175;      /* #A9ABAF  DarkNeutral800 · text.subtle */
-  --color-graphite-soft: 126 129 136; /* #7E8188  DarkNeutral600 · text.subtlest */
-  --color-blueprint: 102 157 241;     /* #669DF1  Blue400 · link / primary / focus */
-  --color-blueprint-soft: 28 43 66;   /* #1C2B42  Blue1000 · selected / brand-subtle surface */
-  --color-blueprint-border: 18 50 99; /* #123263  Blue900 · accent border */
-  --color-critical: 248 113 104;      /* #F87168  Red400 · danger text/icon */
-  --color-critical-soft: 66 34 31;    /* #42221F  Red1000 · danger surface */
-  --color-critical-border: 93 31 26;  /* #5D1F1A  Red900 */
-  --color-high: 252 167 0;            /* #FCA700  Orange400 · high severity */
-  --color-high-soft: 58 44 31;        /* #3A2C1F  Orange1000 · warning surface */
-  --color-high-border: 105 50 0;      /* #693200  Orange900 */
-  --color-resolved: 75 206 151;       /* #4BCE97  Green400 · success text/icon */
-  --color-resolved-soft: 28 51 41;    /* #1C3329  Green1000 · success surface */
-  --color-resolved-border: 22 75 53;  /* #164B35  Green900 */
-  --color-medium: 150 153 158;        /* #96999E  DarkNeutral700 · muted */
-  --color-terminal: 17 18 19;         /* #111213  DarkNeutral-100 · code block */
-  --color-terminal-ink: 206 207 210;  /* #CECFD2 */
-  --color-chip: 61 63 67;             /* #3D3F43  DarkNeutral350 · filled chip surface */
-  --color-chip-empty: 43 44 47;       /* #2B2C2F  DarkNeutral250 */
-  color-scheme: dark;
-}
-
-html {
-  font-synthesis: none;
-}
-
-body {
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Rendered Markdown bodies (issue description sections, comments). Theme-aware via
-   the token variables: plain ink prose, blueprint links, dark code blocks. */
+/* Rendered Markdown bodies (issue description sections, comments): primary prose,
+   accent links, code on the inverse ground. Tokens only, through the Tailwind theme. */
 .markdown {
-  @apply text-[15px] leading-[1.7] text-ink;
+  @apply text-[15px] leading-[1.7] text-primary;
 }
 .markdown p {
   @apply my-2;
@@ -86,7 +21,7 @@ body {
 .markdown h1,
 .markdown h2,
 .markdown h3 {
-  @apply mt-4 mb-2 font-semibold text-ink;
+  @apply mb-2 mt-4 font-semibold text-primary;
 }
 .markdown ul {
   @apply my-2 ml-5 list-disc;
@@ -98,22 +33,22 @@ body {
   @apply my-1;
 }
 .markdown a {
-  @apply text-blueprint underline underline-offset-2 hover:opacity-80;
+  @apply text-link underline underline-offset-2 hover:opacity-80;
 }
 .markdown pre {
-  @apply my-3 overflow-x-auto rounded-md bg-terminal p-4 font-mono text-[13px] leading-[1.6] text-terminal-ink;
+  @apply my-3 overflow-x-auto rounded-control bg-inverse p-4 font-mono text-[13px] leading-[1.6] text-inverse;
 }
 .markdown :not(pre) > code {
-  @apply rounded border border-hairline bg-panel px-1 py-0.5 font-mono text-[0.9em] text-ink;
+  @apply rounded-xs border border-subtle bg-sunken px-1 py-0.5 font-mono text-[0.9em] text-primary;
 }
 .markdown pre code {
-  @apply border-0 bg-transparent p-0 text-terminal-ink;
+  @apply border-0 bg-transparent p-0 text-inverse;
 }
 /* @mentions: visible as a mention without pretending to be a link — there is no user
    page to open, and a dead anchor is worse than a highlight. */
 .markdown .mention {
-  @apply rounded bg-blueprint-soft px-1 py-0.5 text-[0.95em] font-medium text-blueprint;
+  @apply rounded-xs bg-selected px-1 py-0.5 text-[0.95em] font-medium text-accent;
 }
 .markdown blockquote {
-  @apply my-2 border-l-2 border-hairline pl-3 text-graphite;
+  @apply my-2 border-l-2 border-subtle pl-3 text-secondary;
 }

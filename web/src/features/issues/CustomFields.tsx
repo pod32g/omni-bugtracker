@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type FieldDefinition, type FieldValue, type User } from "../../lib/api";
 import { issueKeys } from "../../lib/queryKeys";
+import { Notice } from "../../components/omni";
 
 /**
  * Custom fields are rendered generically, from the definition's type alone. Nothing
@@ -23,7 +24,7 @@ export function FieldInput({
   onChange: (v: unknown) => void;
 }) {
   const base =
-    "h-[30px] w-full rounded-md border border-hairline bg-paper px-2 text-sm text-ink outline-none focus:border-blueprint";
+    "h-[30px] w-full rounded-control border border-subtle bg-surface px-2 text-sm text-primary focus:border-accent";
 
   switch (def.type) {
     case "select":
@@ -49,10 +50,11 @@ export function FieldInput({
                 key={o}
                 type="button"
                 onClick={() => onChange(on ? selected.filter((s) => s !== o) : [...selected, o])}
+                aria-pressed={on}
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${
                   on
-                    ? "border-blueprint bg-blueprint-soft text-blueprint"
-                    : "border-hairline text-graphite hover:border-graphite hover:text-ink"
+                    ? "border-accent bg-selected text-accent"
+                    : "border-subtle text-secondary hover:border-strong hover:text-primary"
                 }`}
               >
                 {o}
@@ -65,12 +67,11 @@ export function FieldInput({
 
     case "checkbox":
       return (
-        <label className="flex items-center gap-2 text-sm text-ink">
+        <label className="o-check text-sm">
           <input
             type="checkbox"
             checked={value === true}
             onChange={(e) => onChange(e.target.checked)}
-            className="accent-blueprint"
           />
           {def.label}
         </label>
@@ -131,17 +132,17 @@ export function FieldInput({
 export function FieldValueText({ field }: { field: FieldValue }) {
   const v = field.value;
   if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) {
-    return <span className="text-sm text-graphite-soft">—</span>;
+    return <span className="text-sm text-tertiary">—</span>;
   }
   if (field.type === "checkbox") {
-    return <span className="text-sm text-ink">{v ? "Yes" : "No"}</span>;
+    return <span className="text-sm text-primary">{v ? "Yes" : "No"}</span>;
   }
   if (field.type === "user") {
-    return <span className="text-sm text-ink">{field.user?.display_name || field.user?.email || "—"}</span>;
+    return <span className="text-sm text-primary">{field.user?.display_name || field.user?.email || "—"}</span>;
   }
   if (field.type === "url") {
     return (
-      <a href={String(v)} target="_blank" rel="noreferrer" className="text-sm text-blueprint hover:underline">
+      <a href={String(v)} target="_blank" rel="noreferrer" className="text-sm text-accent hover:underline">
         {String(v)}
       </a>
     );
@@ -150,14 +151,14 @@ export function FieldValueText({ field }: { field: FieldValue }) {
     return (
       <span className="flex flex-wrap gap-1">
         {v.map((item) => (
-          <span key={item} className="rounded-full border border-hairline bg-panel px-2 py-px text-xs text-graphite">
+          <span key={item} className="rounded-full border border-subtle bg-sunken px-2 py-px text-xs text-secondary">
             {item}
           </span>
         ))}
       </span>
     );
   }
-  return <span className="text-sm text-ink">{String(v)}</span>;
+  return <span className="text-sm text-primary">{String(v)}</span>;
 }
 
 /**
@@ -202,12 +203,12 @@ export function CustomFieldsPanel({ issueKey, projectKey }: { issueKey: string; 
   const byKey = new Map((defs.data?.items ?? []).map((d) => [d.key, d]));
 
   return (
-    <div className="flex flex-col gap-3 border-t border-hairline pt-5">
+    <div className="flex flex-col gap-3 border-t border-subtle pt-5">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-caps text-graphite-soft">Fields</span>
+        <span className="text-caption font-semibold text-secondary">Fields</span>
         <button
           onClick={() => setEditing((e) => !e)}
-          className="text-xs font-semibold text-blueprint transition hover:opacity-80"
+          className="text-xs font-semibold text-accent transition hover:opacity-80"
         >
           {editing ? "Cancel" : "Edit"}
         </button>
@@ -217,7 +218,7 @@ export function CustomFieldsPanel({ issueKey, projectKey }: { issueKey: string; 
         const def = byKey.get(f.key);
         return (
           <div key={f.key} className="flex flex-col gap-1">
-            <span className="text-xs text-graphite">
+            <span className="text-xs text-secondary">
               {f.label}
               {def?.required && <span className="text-critical"> *</span>}
             </span>
@@ -232,7 +233,7 @@ export function CustomFieldsPanel({ issueKey, projectKey }: { issueKey: string; 
               <FieldValueText field={f} />
             )}
             {editing && def?.help_text && (
-              <span className="text-xs text-graphite-soft">{def.help_text}</span>
+              <span className="text-xs text-tertiary">{def.help_text}</span>
             )}
           </div>
         );
@@ -243,11 +244,11 @@ export function CustomFieldsPanel({ issueKey, projectKey }: { issueKey: string; 
           <button
             disabled={save.isPending}
             onClick={() => save.mutate()}
-            className="rounded-md bg-blueprint px-3 py-1 text-xs font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+            className="o-btn o-btn--primary"
           >
             {save.isPending ? "Saving…" : "Save fields"}
           </button>
-          {save.isError && <span className="text-xs text-critical">{(save.error as Error).message}</span>}
+          {save.isError && <Notice status="critical">{(save.error as Error).message}</Notice>}
         </div>
       )}
     </div>
@@ -281,10 +282,10 @@ export function NewIssueFields({
   if (applicable.length === 0) return null;
 
   return (
-    <div className="mt-3 flex flex-col gap-3 border-t border-hairline pt-3">
+    <div className="mt-3 flex flex-col gap-3 border-t border-subtle pt-3">
       {applicable.map((def) => (
         <label key={def.id} className="flex flex-col gap-1 text-sm">
-          <span className="font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+          <span className="text-caption font-semibold text-secondary">
             {def.label}
             {def.required && <span className="text-critical"> *</span>}
           </span>
@@ -294,7 +295,7 @@ export function NewIssueFields({
             users={users.data?.items ?? []}
             onChange={(v) => onChange({ ...values, [def.key]: v })}
           />
-          {def.help_text && <span className="text-xs text-graphite-soft">{def.help_text}</span>}
+          {def.help_text && <span className="text-xs text-tertiary">{def.help_text}</span>}
         </label>
       ))}
     </div>

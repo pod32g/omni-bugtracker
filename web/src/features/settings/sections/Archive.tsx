@@ -35,17 +35,16 @@ export function ArchiveSection() {
         </>
       }
     >
-      <label className="flex items-center gap-2.5 text-sm text-ink">
+      <label className="o-check text-sm">
         <input
           type="checkbox"
           checked={enabled}
           onChange={(e) => setEnabled(e.target.checked)}
-          className="h-4 w-4 accent-blueprint"
         />
         Enable auto-archive
       </label>
 
-      <div className={`flex items-center gap-2 text-sm ${enabled ? "text-ink" : "pointer-events-none opacity-50"}`}>
+      <div className={`flex items-center gap-2 text-sm ${enabled ? "text-primary" : "pointer-events-none opacity-50"}`}>
         <span>Archive issues done more than</span>
         <input
           type="number"
@@ -53,7 +52,7 @@ export function ArchiveSection() {
           value={days}
           disabled={!enabled}
           onChange={(e) => setDays(e.target.value)}
-          className="w-20 rounded-md border border-hairline bg-paper px-2.5 py-1.5 text-sm text-ink outline-none focus:border-blueprint"
+          className="o-input w-20"
         />
         <span>days ago.</span>
       </div>
@@ -63,7 +62,7 @@ export function ArchiveSection() {
         <button onClick={apply} disabled={save.isPending || settings.isLoading} className={primaryButtonClass}>
           {save.isPending ? "Saving…" : "Save changes"}
         </button>
-        <span className="text-sm text-graphite-soft">
+        <span className="text-sm text-tertiary">
           {settings.data == null
             ? ""
             : settings.data.auto_after_days > 0

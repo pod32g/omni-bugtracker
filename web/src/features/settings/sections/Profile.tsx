@@ -47,8 +47,8 @@ export function ProfileSection() {
       <div className="flex items-center gap-4">
         <Avatar user={preview} size={56} />
         <div className="min-w-0">
-          <div className="truncate text-sm font-medium text-ink">{displayName || me.data?.email || "—"}</div>
-          <div className="truncate font-mono text-xs text-graphite-soft">
+          <div className="truncate text-sm font-medium text-primary">{displayName || me.data?.email || "—"}</div>
+          <div className="truncate font-mono text-xs text-tertiary">
             {me.data?.email}
             {me.data?.role && ` · ${me.data.role}`}
           </div>
@@ -79,7 +79,7 @@ export function ProfileSection() {
         />
       </label>
 
-      <p className="text-sm text-graphite-soft">
+      <p className="text-sm text-tertiary">
         Email and role aren't editable here — the first comes from Omni-Identity, the second from an admin.
       </p>
 
@@ -92,7 +92,7 @@ export function ProfileSection() {
         >
           {save.isPending ? "Saving…" : "Save profile"}
         </button>
-        {saved && !dirty && <span className="text-sm text-resolved">Saved.</span>}
+        {saved && !dirty && <span className="text-sm text-ok">Saved.</span>}
       </div>
     </Card>
   );

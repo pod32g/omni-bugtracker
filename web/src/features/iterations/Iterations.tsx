@@ -6,13 +6,15 @@ import { useProject } from "../../lib/project";
 import { issueKeys } from "../../lib/queryKeys";
 import { formatMinutes, sameUnit } from "../../lib/duration";
 import { IconPlus } from "../../components/icons";
+import { Notice, StatusTag, type Status } from "../../components/omni";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 
-const stateTone: Record<string, string> = {
-  active: "border-blueprint-border bg-blueprint-soft text-blueprint",
-  planned: "border-hairline bg-panel text-graphite",
-  completed: "border-resolved-border bg-resolved-soft text-resolved",
+// Iteration states as Omni UI statuses: running is info, done is ok, not started is neutral.
+const stateStatus: Record<string, Status> = {
+  active: "info",
+  planned: "neutral",
+  completed: "ok",
 };
 
 export function Iterations() {
@@ -44,10 +46,10 @@ export function Iterations() {
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 md:px-9 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-4 md:px-9 py-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Iterations</h1>
-          <p className="font-mono text-xs uppercase tracking-caps text-graphite-soft">
+          <h1 className="o-page-header__title">Iterations</h1>
+          <p className="text-caption font-semibold text-secondary">
             {iterations.isLoading
               ? "Loading…"
               : `Project ${projectKey || "—"} · ${items.length} iteration${items.length === 1 ? "" : "s"}`}
@@ -56,7 +58,7 @@ export function Iterations() {
         {canManage && (
           <button
             onClick={() => setCreating((c) => !c)}
-            className="flex h-9 items-center gap-1.5 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90"
+            className="o-btn o-btn--primary gap-1.5"
           >
             <IconPlus size={15} />
             {creating ? "Cancel" : "New iteration"}
@@ -85,10 +87,10 @@ export function Iterations() {
           windowSize={velocity.data?.average_window_size ?? 0}
         />
 
-        <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-paper">
-          {iterations.isLoading && <div className="p-5 text-sm text-graphite">Loading…</div>}
+        <div className="o-card flex flex-col divide-y divide-subtle overflow-hidden">
+          {iterations.isLoading && <div className="p-5 text-sm text-secondary">Loading…</div>}
           {iterations.isSuccess && items.length === 0 && (
-            <div className="p-5 text-sm text-graphite-soft">
+            <div className="p-5 text-sm text-tertiary">
               No iterations yet. An iteration is a time-boxed slice of work — milestones say
               what, iterations say when.
             </div>
@@ -122,7 +124,7 @@ function NewIterationForm({ projectKey, onDone }: { projectKey: string; onDone: 
   });
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-hairline bg-paper p-5">
+    <section className="o-card flex flex-col gap-3 p-5">
       <div className="flex flex-wrap items-end gap-3">
         <Labelled label="Name" className="grow">
           <input
@@ -130,7 +132,7 @@ function NewIterationForm({ projectKey, onDone }: { projectKey: string; onDone: 
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="2026-W32"
-            className="h-9 w-full rounded-md border border-hairline bg-paper px-3 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+            className="o-input w-full"
           />
         </Labelled>
         <Labelled label="Starts">
@@ -138,7 +140,7 @@ function NewIterationForm({ projectKey, onDone }: { projectKey: string; onDone: 
             type="date"
             value={startsOn}
             onChange={(e) => setStartsOn(e.target.value)}
-            className="h-9 rounded-md border border-hairline bg-paper px-2 text-sm text-ink"
+            className="o-input w-auto"
           />
         </Labelled>
         <Labelled label="Ends">
@@ -146,13 +148,13 @@ function NewIterationForm({ projectKey, onDone }: { projectKey: string; onDone: 
             type="date"
             value={endsOn}
             onChange={(e) => setEndsOn(e.target.value)}
-            className="h-9 rounded-md border border-hairline bg-paper px-2 text-sm text-ink"
+            className="o-input w-auto"
           />
         </Labelled>
         <button
           disabled={!name.trim() || create.isPending}
           onClick={() => create.mutate()}
-          className="h-9 rounded-md bg-blueprint px-4 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary"
         >
           Create
         </button>
@@ -162,10 +164,10 @@ function NewIterationForm({ projectKey, onDone }: { projectKey: string; onDone: 
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           placeholder="What this iteration is for"
-          className="h-9 w-full rounded-md border border-hairline bg-paper px-3 text-sm text-ink outline-none placeholder:text-graphite-soft focus:border-blueprint"
+          className="o-input w-full"
         />
       </Labelled>
-      {create.isError && <p className="text-sm text-critical">{(create.error as Error).message}</p>}
+      {create.isError && <Notice status="critical">{(create.error as Error).message}</Notice>}
     </section>
   );
 }
@@ -181,7 +183,7 @@ function Labelled({
 }) {
   return (
     <label className={`text-sm ${className}`}>
-      <span className="mb-1 block font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+      <span className="text-caption font-semibold mb-1 block text-secondary">
         {label}
       </span>
       {children}
@@ -222,32 +224,30 @@ function IterationRow({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           to={`/issues?filter=${encodeURIComponent(`iteration:"${it.name}"`)}`}
-          className="text-base font-semibold text-ink transition hover:text-blueprint"
+          className="text-base font-semibold text-primary transition hover:text-accent"
         >
           {it.name}
         </Link>
-        <span
-          className={`rounded-full border px-2 py-px text-xs font-semibold capitalize ${stateTone[it.state]}`}
-        >
+        <StatusTag status={stateStatus[it.state] ?? "neutral"} className="capitalize">
           {it.state}
-        </span>
-        <span className="font-mono text-xs text-graphite-soft">
+        </StatusTag>
+        <span className="font-mono text-xs text-tertiary">
           {it.starts_on} → {it.ends_on}
         </span>
         {canManage && (
           <span className="ml-auto flex items-center gap-3 text-xs font-semibold">
             {it.state !== "active" && (
-              <button onClick={() => update.mutate("active")} className="text-blueprint transition hover:opacity-80">
+              <button onClick={() => update.mutate("active")} className="text-accent transition hover:opacity-80">
                 Start
               </button>
             )}
             {it.state === "active" && (
-              <button onClick={() => update.mutate("completed")} className="text-blueprint transition hover:opacity-80">
+              <button onClick={() => update.mutate("completed")} className="text-accent transition hover:opacity-80">
                 Complete
               </button>
             )}
             {open > 0 && (
-              <button onClick={() => setCarrying((c) => !c)} className="text-blueprint transition hover:opacity-80">
+              <button onClick={() => setCarrying((c) => !c)} className="text-accent transition hover:opacity-80">
                 {carrying ? "Cancel" : `Carry over ${open}`}
               </button>
             )}
@@ -255,7 +255,7 @@ function IterationRow({
               onClick={() => {
                 if (window.confirm(`Delete ${it.name}? Its issues return to the backlog.`)) del.mutate();
               }}
-              className="text-graphite transition hover:text-critical"
+              className="text-secondary transition hover:text-critical"
             >
               Delete
             </button>
@@ -263,17 +263,17 @@ function IterationRow({
         )}
       </div>
 
-      {it.goal && <p className="text-sm text-graphite">{it.goal}</p>}
+      {it.goal && <p className="text-sm text-secondary">{it.goal}</p>}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="h-1.5 min-w-[140px] grow overflow-hidden rounded-full bg-panel">
-          <div className="h-full rounded-full bg-resolved transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-1.5 min-w-[140px] grow overflow-hidden rounded-full bg-sunken">
+          <div className="h-full rounded-full bg-ok transition-all" style={{ width: `${pct}%` }} />
         </div>
-        <span className="shrink-0 font-mono text-xs text-graphite-soft">
+        <span className="shrink-0 font-mono text-xs text-tertiary">
           {it.done_issues}/{it.issues} done · {pct}%
         </span>
         {it.effort.estimated > 0 && (
-          <span className="shrink-0 font-mono text-xs text-graphite-soft">
+          <span className="shrink-0 font-mono text-xs text-tertiary">
             {formatMinutes(it.effort.remaining_minutes)} left of{" "}
             {formatMinutes(it.effort.estimate_minutes)}
             {it.effort.estimated < it.issues && ` (${it.effort.estimated}/${it.issues} estimated)`}
@@ -282,13 +282,13 @@ function IterationRow({
       </div>
 
       {carrying && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-hairline bg-panel/50 p-3">
-          <span className="text-sm text-graphite">
+        <div className="flex flex-wrap items-center gap-2 rounded-control border border-subtle bg-raised p-3">
+          <span className="text-sm text-secondary">
             Move {open} unfinished {open === 1 ? "issue" : "issues"} to:
           </span>
           <button
             onClick={() => carry.mutate("")}
-            className="rounded-md border border-hairline bg-paper px-3 py-1 text-xs font-semibold text-ink transition hover:border-blueprint"
+            className="rounded-control border border-subtle bg-surface px-3 py-1 text-xs font-semibold text-primary transition hover:border-accent"
           >
             Backlog
           </button>
@@ -296,14 +296,14 @@ function IterationRow({
             <button
               key={o.id}
               onClick={() => carry.mutate(o.id)}
-              className="rounded-md border border-hairline bg-paper px-3 py-1 text-xs font-semibold text-ink transition hover:border-blueprint"
+              className="rounded-control border border-subtle bg-surface px-3 py-1 text-xs font-semibold text-primary transition hover:border-accent"
             >
               {o.name}
             </button>
           ))}
         </div>
       )}
-      {carry.isError && <p className="text-sm text-critical">{(carry.error as Error).message}</p>}
+      {carry.isError && <Notice status="critical">{(carry.error as Error).message}</Notice>}
     </div>
   );
 }
@@ -333,7 +333,7 @@ function Burndown({ iteration }: { iteration: Iteration }) {
   if (points.length === 0) {
     return (
       <Panel title={`Burndown · ${iteration.name}`}>
-        <p className="text-sm text-graphite-soft">
+        <p className="text-sm text-tertiary">
           No snapshots yet — the first one is recorded within six hours of the iteration
           becoming active. The chart is built from stored daily snapshots rather than
           recomputed, so it never rewrites its own history.
@@ -381,8 +381,9 @@ function Burndown({ iteration }: { iteration: Iteration }) {
               <button
                 key={m}
                 onClick={() => setMetric(m)}
-                className={`rounded-md px-2 py-0.5 font-semibold capitalize transition ${
-                  metric === m ? "bg-blueprint text-paper" : "text-graphite hover:text-ink"
+                aria-pressed={metric === m}
+                className={`rounded-control px-2 py-0.5 font-semibold capitalize transition ${
+                  metric === m ? "bg-accent text-on-accent" : "text-secondary hover:text-primary"
                 }`}
               >
                 {m}
@@ -394,11 +395,11 @@ function Burndown({ iteration }: { iteration: Iteration }) {
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-4 text-xs">
-          <span className="flex items-center gap-1.5 text-graphite">
-            <span className="h-0.5 w-4 rounded bg-blueprint" /> Remaining
+          <span className="flex items-center gap-1.5 text-secondary">
+            <span className="h-0.5 w-4 rounded bg-series-1" /> Remaining
           </span>
-          <span className="flex items-center gap-1.5 text-graphite">
-            <span className="h-0.5 w-4 rounded border-t-2 border-dashed border-graphite-soft" /> Ideal
+          <span className="flex items-center gap-1.5 text-secondary">
+            <span className="h-0.5 w-4 rounded border-t-2 border-dashed border-strong" /> Ideal
           </span>
         </div>
         <div className="overflow-x-auto">
@@ -408,32 +409,32 @@ function Burndown({ iteration }: { iteration: Iteration }) {
               <g key={t}>
                 <line
                   x1={PAD.l} x2={W - PAD.r} y1={y(max * t)} y2={y(max * t)}
-                  className="stroke-hairline" strokeWidth={1}
+                  className="stroke-border-subtle" strokeWidth={1}
                 />
                 <text
                   x={PAD.l - 8} y={y(max * t) + 4} textAnchor="end"
-                  className="fill-graphite-soft font-mono text-[10px]"
+                  className="fill-text-tertiary font-mono text-[10px]"
                 >
                   {fmt(Math.round(max * t))}
                 </text>
               </g>
             ))}
             <polyline points={guide} fill="none" strokeWidth={2} strokeDasharray="6 4"
-                      className="stroke-graphite-soft" />
+                      className="stroke-text-tertiary" />
             <polyline points={actual} fill="none" strokeWidth={2} strokeLinejoin="round"
-                      strokeLinecap="round" className="stroke-blueprint" />
+                      strokeLinecap="round" className="stroke-series-1" />
             {points.map((p) => (
               <g key={p.date}>
-                <circle cx={x(p.date)} cy={y(value(p))} r={4} className="fill-blueprint stroke-paper" strokeWidth={2} />
+                <circle cx={x(p.date)} cy={y(value(p))} r={4} className="fill-series-1 stroke-surface" strokeWidth={2} />
                 <title>
                   {p.date}: {fmt(value(p))} remaining of {fmt(total(p))}
                 </title>
               </g>
             ))}
-            <text x={PAD.l} y={H - 8} className="fill-graphite-soft font-mono text-[10px]">
+            <text x={PAD.l} y={H - 8} className="fill-text-tertiary font-mono text-[10px]">
               {iteration.starts_on}
             </text>
-            <text x={W - PAD.r} y={H - 8} textAnchor="end" className="fill-graphite-soft font-mono text-[10px]">
+            <text x={W - PAD.r} y={H - 8} textAnchor="end" className="fill-text-tertiary font-mono text-[10px]">
               {iteration.ends_on}
             </text>
           </svg>
@@ -464,7 +465,7 @@ function VelocityPanel({
   if (history.length === 0) {
     return (
       <Panel title="Velocity">
-        <p className="text-sm text-graphite-soft">
+        <p className="text-sm text-tertiary">
           Nothing to average yet — velocity is measured from completed iterations.
         </p>
       </Panel>
@@ -477,19 +478,19 @@ function VelocityPanel({
     <Panel title="Velocity">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline gap-2">
-          <span className="text-2xl font-bold leading-none text-ink">
+          <span className="text-2xl font-bold leading-none text-primary">
             {Math.round(averageIssues * 10) / 10}
           </span>
-          <span className="text-sm text-graphite">
+          <span className="text-sm text-secondary">
             issues per iteration
             {averageMinutes > 0 && <> · {fmt(Math.round(averageMinutes))} of estimated work</>}
           </span>
-          <span className="font-mono text-xs text-graphite-soft">
+          <span className="font-mono text-xs text-tertiary">
             averaged over {averagedOver} of the last {windowSize}
             {averagedOver < windowSize && " — too few to call it a trend"}
           </span>
           {history.some((v) => !v.committed) && (
-            <span className="basis-full font-mono text-xs text-graphite-soft">
+            <span className="basis-full font-mono text-xs text-tertiary">
               * no commitment was recorded, so the total is what stayed in the iteration
             </span>
           )}
@@ -497,14 +498,14 @@ function VelocityPanel({
         <div className="flex flex-col gap-2">
           {history.slice(0, 6).map((v) => (
             <div key={v.iteration_id} className="flex items-center gap-3">
-              <span className="w-24 shrink-0 truncate text-sm text-ink">{v.name}</span>
-              <div className="h-2 grow overflow-hidden rounded-[4px] bg-panel">
+              <span className="w-24 shrink-0 truncate text-sm text-primary">{v.name}</span>
+              <div className="h-2 grow overflow-hidden rounded-[4px] bg-sunken">
                 <div
-                  className="h-full rounded-[4px] bg-blueprint"
+                  className="h-full rounded-[4px] bg-series-1"
                   style={{ width: `${Math.round((v.done_issues / max) * 100)}%` }}
                 />
               </div>
-              <span className="w-24 shrink-0 text-right font-mono text-xs text-graphite">
+              <span className="w-24 shrink-0 text-right font-mono text-xs text-secondary">
                 {v.done_issues}/{v.planned_issues} done
                 {!v.committed && (
                   // No commitment snapshot, so the denominator is whatever still
@@ -513,7 +514,7 @@ function VelocityPanel({
                   // hidden: the number is still the only one there is for sprints
                   // that closed before the snapshot existed.
                   <span
-                    className="ml-1 cursor-help text-graphite-soft"
+                    className="ml-1 cursor-help text-tertiary"
                     title="No commitment recorded for this iteration — this is what remained in it, not what was planned. Sprints activated from now on record their commitment."
                   >
                     *
@@ -538,9 +539,9 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper p-5">
+    <section className="o-card flex flex-col gap-4 p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <h2 className="text-sm font-semibold text-primary">{title}</h2>
         {action}
       </div>
       {children}

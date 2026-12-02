@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError, type IssueType, type NewIssue, type Priority, type Severity } from "../../lib/api";
 import { issueKeys } from "../../lib/queryKeys";
-import { statusLabel, statusTone } from "../../components/Badges";
+import { StatusDot } from "../../components/Badges";
 import { AssigneeSelect, ComponentsSelect, Field, LabelsInput, Modal, Select, TextInput, Textarea } from "./formFields";
 import { NewIssueFields } from "./CustomFields";
+import { Notice } from "../../components/omni";
 
 const TYPES: IssueType[] = ["bug", "task", "feature", "improvement"];
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
@@ -56,33 +57,34 @@ function SimilarIssues({
   if (items.length === 0) return null;
 
   return (
-    <div className="mt-2 rounded-md border border-hairline bg-panel/60 p-3">
-      <p className="mb-2 font-mono text-[10px] uppercase tracking-caps text-graphite-soft">
+    <div className="mt-2 rounded-control border border-subtle bg-raised p-3">
+      <p className="text-caption font-semibold mb-2 text-secondary">
         Possibly already reported
       </p>
       <ul className="flex flex-col gap-1.5">
         {items.map((s) => (
           <li key={s.issue_key} className="flex items-center gap-2 text-sm">
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTone[s.status].dot}`} title={statusLabel[s.status]} />
+            <StatusDot status={s.status} />
             <a
               href={`/issues/${s.issue_key}`}
               target="_blank"
               rel="noreferrer noopener"
-              className="shrink-0 font-mono text-xs font-medium text-blueprint hover:underline"
+              className="shrink-0 font-mono text-xs font-medium text-accent hover:underline"
             >
               {s.issue_key}
             </a>
-            <span className="truncate text-xs text-graphite" title={s.title}>
+            <span className="truncate text-xs text-secondary" title={s.title}>
               {s.title}
             </span>
             <span className="grow" />
             <button
               type="button"
               onClick={() => onMarkDuplicate(duplicateOf === s.issue_key ? null : s.issue_key)}
+              aria-pressed={duplicateOf === s.issue_key}
               className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] transition ${
                 duplicateOf === s.issue_key
-                  ? "border-blueprint bg-blueprint-soft font-medium text-blueprint"
-                  : "border-hairline text-graphite-soft hover:border-graphite hover:text-graphite"
+                  ? "border-accent bg-selected font-medium text-accent"
+                  : "border-subtle text-tertiary hover:border-strong hover:text-secondary"
               }`}
             >
               {duplicateOf === s.issue_key ? "marked duplicate" : "duplicate of this"}
@@ -211,7 +213,7 @@ export function NewIssueForm({ projectKey, onClose }: { projectKey: string; onCl
             type="date"
             value={form.due_at ?? ""}
             onChange={(e) => set("due_at", e.target.value)}
-            className="h-10 w-full rounded-md border border-hairline bg-paper px-3 text-sm text-ink outline-none focus:border-blueprint"
+            className="o-input w-full"
           />
         </Field>
       </div>
@@ -233,10 +235,11 @@ export function NewIssueForm({ projectKey, onClose }: { projectKey: string; onCl
                 key={t.id}
                 type="button"
                 onClick={() => applyTemplate(t.id)}
+                aria-pressed={templateID === t.id}
                 className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                   templateID === t.id
-                    ? "border-blueprint bg-blueprint-soft text-blueprint"
-                    : "border-hairline text-graphite hover:border-graphite hover:text-ink"
+                    ? "border-accent bg-selected text-accent"
+                    : "border-subtle text-secondary hover:border-strong hover:text-primary"
                 }`}
               >
                 {t.name}
@@ -248,13 +251,13 @@ export function NewIssueForm({ projectKey, onClose }: { projectKey: string; onCl
                 setTemplateID("");
                 set("description_md", "");
               }}
-              className="text-xs font-semibold text-graphite transition hover:text-ink"
+              className="text-xs font-semibold text-secondary transition hover:text-primary"
             >
               Blank
             </button>
           </div>
           {chosen && chosen.required_sections.length > 0 && (
-            <p className="mt-1 text-xs text-graphite-soft">
+            <p className="mt-1 text-xs text-tertiary">
               Must be filled in: {chosen.required_sections.join(", ")}
             </p>
           )}
@@ -293,14 +296,14 @@ export function NewIssueForm({ projectKey, onClose }: { projectKey: string; onCl
         </div>
       )}
 
-      {create.isError && <p className="mt-3 text-sm text-critical">{(create.error as Error).message}</p>}
+      {create.isError && <Notice status="critical" className="mt-3">{(create.error as Error).message}</Notice>}
 
       <div className="mt-5 flex justify-end gap-2">
-        <button onClick={onClose} className="rounded-md px-4 py-2 text-sm text-graphite hover:text-ink">Cancel</button>
+        <button onClick={onClose} className="o-btn o-btn--secondary">Cancel</button>
         <button
           disabled={!form.title.trim() || create.isPending}
           onClick={() => create.mutate()}
-          className="rounded-md bg-blueprint px-4 py-2 text-sm font-semibold text-paper transition hover:opacity-90 disabled:opacity-50"
+          className="o-btn o-btn--primary"
         >
           {create.isPending ? "Creating…" : "Create issue"}
         </button>
