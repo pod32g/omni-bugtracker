@@ -223,6 +223,9 @@ export function IssueList() {
           <button
             onClick={() => setShowNewIssue(true)}
             disabled={!projectKey}
+            aria-label="New issue"
+            aria-haspopup="dialog"
+            aria-expanded={showNewIssue}
             className="o-btn o-btn--primary shrink-0 gap-1.5"
           >
             <IconPlus size={15} />

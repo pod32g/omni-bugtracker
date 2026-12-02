@@ -208,6 +208,8 @@ export function IssueDetail() {
           <WatchButton issueKey={issueKey} />
           <button
             onClick={() => setEditing(true)}
+            aria-haspopup="dialog"
+            aria-expanded={editing}
             className="o-btn o-btn--secondary gap-1.5"
           >
             <IconPencil size={14} className="text-secondary" />
@@ -217,6 +219,7 @@ export function IssueDetail() {
             onClick={() => setMenuOpen((s) => !s)}
             className="o-btn o-btn--secondary o-btn--icon"
             aria-label="More actions"
+            aria-expanded={menuOpen}
           >
             <IconKebab size={16} />
           </button>

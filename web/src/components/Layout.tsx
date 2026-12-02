@@ -97,9 +97,9 @@ export function Layout() {
             className="fixed inset-0 z-30 cursor-default bg-scrim md:hidden"
           />
         )}
-        <Sidebar me={me.data} onSearch={() => setSearchOpen(true)} open={navOpen} />
+        <Sidebar me={me.data} onSearch={() => setSearchOpen(true)} searchOpen={searchOpen} open={navOpen} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <MobileBar onOpenNav={() => setNavOpen(true)} onSearch={() => setSearchOpen(true)} />
+          <MobileBar onOpenNav={() => setNavOpen(true)} onSearch={() => setSearchOpen(true)} searchOpen={searchOpen} />
           {/* relative: .o-visually-hidden is position:absolute, and in a non-positioned
               scroller it escapes and grows the page (Omni UI gap, seen in logging). */}
           <main id="content" tabIndex={-1} className="o-shell__main relative min-w-0 flex-1 overflow-auto p-0">
@@ -114,7 +114,15 @@ export function Layout() {
 }
 
 /** The mobile-only header: the drawer handle and search, which live in the sidebar above md. */
-function MobileBar({ onOpenNav, onSearch }: { onOpenNav: () => void; onSearch: () => void }) {
+function MobileBar({
+  onOpenNav,
+  onSearch,
+  searchOpen,
+}: {
+  onOpenNav: () => void;
+  onSearch: () => void;
+  searchOpen: boolean;
+}) {
   const unread = useUnread();
   return (
     <header className="flex shrink-0 items-center gap-2 border-b border-subtle bg-raised px-3 py-2 md:hidden">
@@ -138,7 +146,13 @@ function MobileBar({ onOpenNav, onSearch }: { onOpenNav: () => void; onSearch: (
           </span>
         )}
       </NavLink>
-      <button onClick={onSearch} aria-label="Search" className="o-btn o-btn--icon text-secondary">
+      <button
+        onClick={onSearch}
+        aria-label="Search"
+        aria-haspopup="dialog"
+        aria-expanded={searchOpen}
+        className="o-btn o-btn--icon text-secondary"
+      >
         <IconSearch size={18} />
       </button>
     </header>
@@ -177,7 +191,17 @@ function useUnread() {
   return inbox.data?.unread ?? 0;
 }
 
-function Sidebar({ me, onSearch, open }: { me?: User; onSearch: () => void; open: boolean }) {
+function Sidebar({
+  me,
+  onSearch,
+  searchOpen,
+  open,
+}: {
+  me?: User;
+  onSearch: () => void;
+  searchOpen: boolean;
+  open: boolean;
+}) {
   const { projects, projectKey, current, setProjectKey } = useProject();
   const unread = useUnread();
   const canManage = CAN_MANAGE.has(me?.role ?? "");
@@ -221,7 +245,7 @@ function Sidebar({ me, onSearch, open }: { me?: User; onSearch: () => void; open
         canManage={canManage}
       />
 
-      <button onClick={onSearch} className="o-switcher mt-2 w-full">
+      <button onClick={onSearch} aria-haspopup="dialog" aria-expanded={searchOpen} className="o-switcher mt-2 w-full">
         <IconSearch size={16} />
         <span className="o-switcher__label">Search</span>
         <kbd className="o-kbd">⌘K</kbd>
@@ -398,6 +422,7 @@ function ProjectSwitcher({
                     setOpen(false);
                     setCreating(true);
                   }}
+                  aria-haspopup="dialog"
                   className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-accent transition hover:bg-hover"
                 >
                   <IconPlus size={14} />
