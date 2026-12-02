@@ -11,7 +11,8 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 // switched off — so this enables the rules that catch the classes of bug the review
 // actually found, and leaves stylistic opinions to the reader.
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**", "src/api/gen/**"] },
+  // public/omni-ui.js is Omni UI's bundle, copied unedited from its release tag: not ours to lint.
+  { ignores: ["dist/**", "node_modules/**", "src/api/gen/**", "public/omni-ui.js"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -52,5 +53,10 @@ export default tseslint.config(
       // on them would mean turning the rule off instead of fixing them.
       "@typescript-eslint/no-explicit-any": "warn",
     },
+  },
+  {
+    // The pre-paint theme-key migration, served as-is from public/.
+    files: ["public/theme-migrate.js"],
+    languageOptions: { sourceType: "script", globals: { localStorage: "readonly" } },
   },
 );
