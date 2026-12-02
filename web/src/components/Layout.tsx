@@ -5,6 +5,7 @@ import { api, ApiError, GatewayRecheckError, session, type Project, type User } 
 import { ProjectProvider, useProject } from "../lib/project";
 import { isTypingTarget, useChord, useShortcut } from "../lib/shortcuts";
 import { Avatar } from "./Badges";
+import { ConfirmHost } from "./confirm";
 import { Dialog, Notice, ThemeSwitcher } from "./omni";
 import { SearchPalette } from "./SearchPalette";
 import {
@@ -109,6 +110,7 @@ export function Layout() {
       </div>
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ConfirmHost />
     </ProjectProvider>
   );
 }

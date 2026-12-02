@@ -4,6 +4,7 @@ import { api, type AutomationRule } from "../../../lib/api";
 import { timeAgo } from "../../../lib/activity";
 import { Card, ErrorLine, dangerButtonClass, inputClass, quietButtonClass } from "../ui";
 import { StatusDot } from "../../../components/omni";
+import { confirmDialog } from "../../../components/confirm";
 
 // Automation rules admin: when <event> [+ conditions] then <action>.
 const RULE_EVENTS = ["issue.created", "comment.created", "issue.status_changed", "issue.resolved", "issue.reopened", "*"];
@@ -132,8 +133,8 @@ export function AutomationSection() {
                 {r.is_active ? "Disable" : "Enable"}
               </button>
               <button
-                onClick={() => {
-                  if (window.confirm(`Delete rule “${r.name}”?`)) del.mutate(r.id);
+                onClick={async () => {
+                  if (await confirmDialog(`Delete rule “${r.name}”?`, { confirmLabel: "Delete rule" })) del.mutate(r.id);
                 }}
                 className={dangerButtonClass}
               >

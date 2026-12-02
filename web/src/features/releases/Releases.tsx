@@ -7,6 +7,7 @@ import { timeAgo } from "../../lib/activity";
 import { EffortNote } from "../../components/Badges";
 import { IconPlus, IconTag } from "../../components/icons";
 import { Notice, StatusTag } from "../../components/omni";
+import { confirmDialog } from "../../components/confirm";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 
@@ -103,12 +104,12 @@ export function Releases() {
               key={r.id}
               r={r}
               canManage={canManage}
-              onPublish={() => {
-                if (r.open_issues === 0 || window.confirm(`${r.version} still has ${r.open_issues} open issue(s). Publish anyway?`))
+              onPublish={async () => {
+                if (r.open_issues === 0 || await confirmDialog(`${r.version} still has ${r.open_issues} open issue(s). Publish anyway?`, { confirmLabel: "Publish anyway", destructive: false }))
                   publish.mutate(r.id);
               }}
-              onDelete={() => {
-                if (window.confirm(`Delete release ${r.version}? Its issues are kept (release unset).`)) del.mutate(r.id);
+              onDelete={async () => {
+                if (await confirmDialog(`Delete release ${r.version}? Its issues are kept (release unset).`, { confirmLabel: "Delete release" })) del.mutate(r.id);
               }}
             />
           ))}
@@ -140,7 +141,7 @@ function ReleaseCard({
       const p = await api.previewReleaseNotes(r.id);
       if (
         p.current_notes_md.trim() &&
-        !window.confirm(`${r.version} already has notes. Replace them with the generated draft?`)
+        !await confirmDialog(`${r.version} already has notes. Replace them with the generated draft?`, { confirmLabel: "Replace notes", destructive: true })
       ) {
         setPreview(p.notes_md);
         return null;

@@ -28,6 +28,7 @@ import { IconArrowDown, IconLabelLines, IconPlus, IconSearch } from "../../compo
 import { BulkBar } from "../../components/BulkBar";
 import { NewIssueForm } from "./NewIssueForm";
 import { Notice } from "../../components/omni";
+import { confirmDialog } from "../../components/confirm";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 const PAGE_SIZE = 50;
@@ -680,9 +681,9 @@ function ViewMenu({
               </button>
             )}
             <button
-              onClick={() => {
+              onClick={async () => {
                 setOpen(false);
-                if (window.confirm(`Delete the shared view “${view.name}”? Everyone on ${projectKey} loses it.`)) {
+                if (await confirmDialog(`Delete the shared view “${view.name}”? Everyone on ${projectKey} loses it.`, { confirmLabel: "Delete view" })) {
                   onDelete();
                 }
               }}
@@ -746,8 +747,8 @@ function SavedSearches({
               {s.name}
             </button>
             <button
-              onClick={() => {
-                if (window.confirm(`Delete saved search “${s.name}”?`)) del.mutate(s.id);
+              onClick={async () => {
+                if (await confirmDialog(`Delete saved search “${s.name}”?`, { confirmLabel: "Delete saved search" })) del.mutate(s.id);
               }}
               aria-label={`Delete saved search ${s.name}`}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-secondary opacity-0 transition hover:text-primary group-hover:opacity-100"
@@ -756,8 +757,8 @@ function SavedSearches({
             </button>
             {canManage && projectKey && (
               <button
-                onClick={() => {
-                  if (window.confirm(`Share “${s.name}” with everyone on ${projectKey}? It becomes the project's view, not yours.`)) {
+                onClick={async () => {
+                  if (await confirmDialog(`Share “${s.name}” with everyone on ${projectKey}? It becomes the project's view, not yours.`, { confirmLabel: "Share" })) {
                     share.mutate(s.id);
                   }
                 }}

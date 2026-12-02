@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api, type SavedSearch } from "../../../lib/api";
 import { useProject } from "../../../lib/project";
 import { Card, ErrorLine, dangerButtonClass, inputClass, quietButtonClass } from "../ui";
+import { confirmDialog } from "../../../components/confirm";
 
 /**
  * ViewsSection curates saved filters. Both kinds were creatable from the issue list
@@ -92,8 +93,8 @@ function PersonalViews() {
               />
               <button
                 disabled={del.isPending}
-                onClick={() => {
-                  if (window.confirm(`Delete the saved view “${v.name}”?`)) del.mutate(v.id);
+                onClick={async () => {
+                  if (await confirmDialog(`Delete the saved view “${v.name}”?`, { confirmLabel: "Delete view" })) del.mutate(v.id);
                 }}
                 className={dangerButtonClass}
               >
@@ -176,8 +177,8 @@ function SharedViews() {
               </button>
               <button
                 disabled={del.isPending}
-                onClick={() => {
-                  if (window.confirm(`Delete the shared view “${v.name}”? Everyone in ${v.project_key} loses it.`))
+                onClick={async () => {
+                  if (await confirmDialog(`Delete the shared view “${v.name}”? Everyone in ${v.project_key} loses it.`, { confirmLabel: "Delete view" }))
                     del.mutate(v.id);
                 }}
                 className={dangerButtonClass}

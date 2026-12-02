@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type InboundIntegration } from "../../../lib/api";
 import { Card, ErrorLine, inputClass, quietButtonClass } from "../ui";
 import { Notice, StatusDot } from "../../../components/omni";
+import { confirmDialog } from "../../../components/confirm";
 
 const BLURB: Record<string, string> = {
   // GitHub only — git.Parse rejects every other provider value with "unsupported git
@@ -148,8 +149,8 @@ function InboundRow({ it }: { it: InboundIntegration }) {
         {(it.secret_from === "settings" || it.enabled_from === "settings") && (
           <button
             disabled={save.isPending}
-            onClick={() => {
-              if (window.confirm(`Revert ${it.source} to config.yaml? Any secret set here is dropped.`))
+            onClick={async () => {
+              if (await confirmDialog(`Revert ${it.source} to config.yaml? Any secret set here is dropped.`, { confirmLabel: "Revert to config" }))
                 save.mutate({ reset: true });
             }}
             className={quietButtonClass}

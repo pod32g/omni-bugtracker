@@ -44,6 +44,7 @@ import { EditIssueForm } from "./EditIssueForm";
 import { ComponentsSelect } from "./formFields";
 import { CustomFieldsPanel } from "./CustomFields";
 import { Notice, StatusDot as OmniDot, StatusTag } from "../../components/omni";
+import { confirmDialog } from "../../components/confirm";
 
 const COMMENT_PAGE_SIZE = 50;
 const ACTIVITY_PAGE_SIZE = 50;
@@ -238,9 +239,9 @@ export function IssueDetail() {
                   {i.archived_at ? "Unarchive issue" : "Archive issue"}
                 </button>
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     setMenuOpen(false);
-                    if (window.confirm(`Delete ${i.key}? This removes it from lists (soft delete).`)) del.mutate();
+                    if (await confirmDialog(`Delete ${i.key}? This removes it from lists (soft delete).`, { confirmLabel: "Delete issue" })) del.mutate();
                   }}
                   disabled={del.isPending}
                   className="o-menu__item"
@@ -385,10 +386,10 @@ export function IssueDetail() {
               projectKey={i.project_key}
               projects={(projects.data?.items ?? []).filter((p) => p.key !== i.project_key)}
               pending={move.isPending}
-              onChange={(key) => {
+              onChange={async (key) => {
                 if (
-                  window.confirm(
-                    `Move ${i.key} to ${key}? It gets a new key (${key}-N) and loses its milestone, release, and components.`,
+                  await confirmDialog(
+                    `Move ${i.key} to ${key}? It gets a new key (${key}-N) and loses its milestone, release, and components.`, { confirmLabel: "Move issue" },
                   )
                 )
                   move.mutate(key);
@@ -1105,8 +1106,8 @@ function CommentCard({
           )}
           {(isAuthor || canModerate) && !editing && (
             <button
-              onClick={() => {
-                if (window.confirm("Delete this comment?")) del.mutate();
+              onClick={async () => {
+                if (await confirmDialog("Delete this comment?", { confirmLabel: "Delete comment" })) del.mutate();
               }}
               className="opacity-0 transition hover:text-critical group-hover:opacity-100"
             >
@@ -1233,8 +1234,8 @@ function AttachmentsSection({ issueKey, items }: { issueKey: string; items: impo
           </span>
           <span className="grow" />
           <button
-            onClick={() => {
-              if (window.confirm(`Delete ${a.filename}?`)) del.mutate(a.id);
+            onClick={async () => {
+              if (await confirmDialog(`Delete ${a.filename}?`, { confirmLabel: "Delete attachment" })) del.mutate(a.id);
             }}
             className="shrink-0 text-xs text-tertiary transition hover:text-critical"
             aria-label={`Delete ${a.filename}`}

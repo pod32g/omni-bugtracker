@@ -6,6 +6,7 @@ import { useProject } from "../../lib/project";
 import { EffortNote } from "../../components/Badges";
 import { IconPlus } from "../../components/icons";
 import { Notice, StatusDot, StatusTag } from "../../components/omni";
+import { confirmDialog } from "../../components/confirm";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 
@@ -103,8 +104,8 @@ export function Milestones() {
               m={m}
               canManage={canManage}
               onToggle={() => setState.mutate({ id: m.id, state: m.state === "open" ? "closed" : "open" })}
-              onDelete={() => {
-                if (window.confirm(`Delete milestone “${m.title}”? Its issues are kept (milestone unset).`))
+              onDelete={async () => {
+                if (await confirmDialog(`Delete milestone “${m.title}”? Its issues are kept (milestone unset).`, { confirmLabel: "Delete milestone" }))
                   del.mutate(m.id);
               }}
             />

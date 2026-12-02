@@ -7,6 +7,7 @@ import { issueKeys } from "../../lib/queryKeys";
 import { formatMinutes, sameUnit } from "../../lib/duration";
 import { IconPlus } from "../../components/icons";
 import { Notice, StatusTag, type Status } from "../../components/omni";
+import { confirmDialog } from "../../components/confirm";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 
@@ -252,8 +253,8 @@ function IterationRow({
               </button>
             )}
             <button
-              onClick={() => {
-                if (window.confirm(`Delete ${it.name}? Its issues return to the backlog.`)) del.mutate();
+              onClick={async () => {
+                if (await confirmDialog(`Delete ${it.name}? Its issues return to the backlog.`, { confirmLabel: "Delete iteration" })) del.mutate();
               }}
               className="text-secondary transition hover:text-critical"
             >

@@ -14,6 +14,7 @@ import { AssigneeSelect } from "../issues/formFields";
 import { Avatar } from "../../components/Badges";
 import { IconPlus } from "../../components/icons";
 import { Notice } from "../../components/omni";
+import { confirmDialog } from "../../components/confirm";
 
 const ROLES = ["owner", "admin", "maintainer", "member", "reporter", "bot"];
 const KEY_RE = /^[A-Z][A-Z0-9]{1,9}$/;
@@ -203,9 +204,9 @@ export function ProjectSettings() {
                 </label>
                 <button
                   disabled={rename.isPending || !KEY_RE.test(newKey.trim()) || newKey.trim() === key}
-                  onClick={() => {
+                  onClick={async () => {
                     const nk = newKey.trim();
-                    if (window.confirm(`Rename ${key} → ${nk}? Every issue key becomes ${nk}-<n>.`)) rename.mutate();
+                    if (await confirmDialog(`Rename ${key} → ${nk}? Every issue key becomes ${nk}-<n>.`, { confirmLabel: "Rename key" })) rename.mutate();
                   }}
                   className="o-btn o-btn--secondary"
                 >
@@ -224,8 +225,8 @@ export function ProjectSettings() {
               <div>
                 <button
                   disabled={archive.isPending}
-                  onClick={() => {
-                    if (window.confirm(`Archive ${key} — “${project.data?.name}”? It disappears from the project picker.`))
+                  onClick={async () => {
+                    if (await confirmDialog(`Archive ${key} — “${project.data?.name}”? It disappears from the project picker.`, { confirmLabel: "Archive project" }))
                       archive.mutate();
                   }}
                   className="o-btn o-btn--secondary"
@@ -320,8 +321,8 @@ function ComponentsSection({ projectKey, canManage }: { projectKey: string; canM
             canManage={canManage}
             onRename={(name) => update.mutate({ id: c.id, patch: { name } })}
             onLead={(lead_id) => update.mutate({ id: c.id, patch: { lead_id } })}
-            onDelete={() => {
-              if (window.confirm(`Delete component “${c.name}”? It is removed from all issues.`)) del.mutate(c.id);
+            onDelete={async () => {
+              if (await confirmDialog(`Delete component “${c.name}”? It is removed from all issues.`, { confirmLabel: "Delete component" })) del.mutate(c.id);
             }}
           />
         ))}
@@ -517,8 +518,8 @@ function TemplatesSection({ projectKey, canManage }: { projectKey: string; canMa
                   Edit
                 </button>
                 <button
-                  onClick={() => {
-                    if (window.confirm(`Delete the ${t.name} template?`)) del.mutate(t.id);
+                  onClick={async () => {
+                    if (await confirmDialog(`Delete the ${t.name} template?`, { confirmLabel: "Delete template" })) del.mutate(t.id);
                   }}
                   className="text-secondary transition hover:text-critical"
                 >
@@ -749,8 +750,8 @@ function FieldsSection({ projectKey, canManage }: { projectKey: string; canManag
                   {d.required ? "Required" : "Optional"}
                 </button>
                 <button
-                  onClick={() => {
-                    if (window.confirm(`Delete “${d.label}”? Every value stored for it is removed.`))
+                  onClick={async () => {
+                    if (await confirmDialog(`Delete “${d.label}”? Every value stored for it is removed.`, { confirmLabel: "Delete field" }))
                       del.mutate(d.id);
                   }}
                   className="text-secondary transition hover:text-critical"
@@ -930,8 +931,8 @@ function SLASection({ projectKey, canManage }: { projectKey: string; canManage: 
                   {p.is_active ? "Pause" : "Resume"}
                 </button>
                 <button
-                  onClick={() => {
-                    if (window.confirm("Delete this SLA policy? Issues it governs stop being measured."))
+                  onClick={async () => {
+                    if (await confirmDialog("Delete this SLA policy? Issues it governs stop being measured.", { confirmLabel: "Delete policy" }))
                       del.mutate(p.id);
                   }}
                   className="text-xs font-semibold text-secondary transition hover:text-critical"
@@ -1103,8 +1104,8 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
             {canManage && (
               <button
                 disabled={remove.isPending}
-                onClick={() => {
-                  if (window.confirm(`Remove ${m.user.display_name || m.user.email} from ${projectKey}?`))
+                onClick={async () => {
+                  if (await confirmDialog(`Remove ${m.user.display_name || m.user.email} from ${projectKey}?`, { confirmLabel: "Remove member" }))
                     remove.mutate(m.user.id);
                 }}
                 className="o-btn o-btn--secondary shrink-0"

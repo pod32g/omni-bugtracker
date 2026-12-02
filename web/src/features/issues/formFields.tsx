@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
+import { confirmDialog } from "../../components/confirm";
 
 const inputClass = "o-input";
 
@@ -255,8 +256,8 @@ export function Modal({
     openerRef.current = document.activeElement as HTMLElement | null;
   }
 
-  const requestClose = useCallback(() => {
-    if (confirmClose?.() && !window.confirm("Discard your changes?")) return;
+  const requestClose = useCallback(async () => {
+    if (confirmClose?.() && !await confirmDialog("Discard your changes?", { confirmLabel: "Discard" })) return;
     onClose();
   }, [confirmClose, onClose]);
 

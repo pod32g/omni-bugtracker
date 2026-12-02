@@ -4,6 +4,7 @@ import { api } from "../../../lib/api";
 import { timeAgo } from "../../../lib/activity";
 import { Card, ErrorLine, dangerButtonClass, inputClass, quietButtonClass } from "../ui";
 import { StatusDot, type Status } from "../../../components/omni";
+import { confirmDialog } from "../../../components/confirm";
 
 // Outbound webhooks admin: create, toggle, delete, and inspect deliveries.
 export function WebhooksSection() {
@@ -104,8 +105,8 @@ export function WebhooksSection() {
                 {w.is_active ? "Disable" : "Enable"}
               </button>
               <button
-                onClick={() => {
-                  if (window.confirm("Delete this webhook? Delivery history goes with it.")) del.mutate(w.id);
+                onClick={async () => {
+                  if (await confirmDialog("Delete this webhook? Delivery history goes with it.", { confirmLabel: "Delete webhook" })) del.mutate(w.id);
                 }}
                 className={dangerButtonClass}
               >

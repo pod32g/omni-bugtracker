@@ -4,6 +4,7 @@ import { api, TOKEN_SCOPES } from "../../../lib/api";
 import { timeAgo } from "../../../lib/activity";
 import { IconPlus } from "../../../components/icons";
 import { Card, ErrorLine, fieldLabelClass, inputClass } from "../ui";
+import { confirmDialog } from "../../../components/confirm";
 
 export function TokensSection() {
   const qc = useQueryClient();
@@ -130,8 +131,8 @@ export function TokensSection() {
             </div>
             <button
               disabled={revoke.isPending}
-              onClick={() => {
-                if (window.confirm(`Revoke "${t.name}"? Any client using it stops working immediately.`))
+              onClick={async () => {
+                if (await confirmDialog(`Revoke "${t.name}"? Any client using it stops working immediately.`, { confirmLabel: "Revoke token" }))
                   revoke.mutate(t.id);
               }}
               className="o-btn o-btn--secondary shrink-0"

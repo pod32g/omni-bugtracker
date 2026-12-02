@@ -3,6 +3,7 @@ import { api, type IssueStatus, type Priority } from "../lib/api";
 import { useProject } from "../lib/project";
 import { issueKeys } from "../lib/queryKeys";
 import { StatusDot as OmniDot } from "./omni";
+import { confirmDialog } from "./confirm";
 
 // The bulk endpoint refuses more than 100 ids per request. A selection can be larger
 // (a board's Done column, or a list paged past two "Load more"s), so it goes in
@@ -124,10 +125,10 @@ export function BulkBar({ ids, projectKey, onDone }: { ids: string[]; projectKey
         defaultValue=""
         aria-label="Bulk move"
         className={selectClass}
-        onChange={(e) => {
+        onChange={async (e) => {
           const key = e.target.value;
           if (!key) return;
-          if (window.confirm(`Move ${ids.length} issue(s) to ${key}? They get new keys and lose milestone/release/components.`))
+          if (await confirmDialog(`Move ${ids.length} issue(s) to ${key}? They get new keys and lose milestone/release/components.`, { confirmLabel: "Move issues" }))
             run.mutate({ ids, target_project_key: key });
           else e.target.value = "";
         }}
@@ -185,8 +186,8 @@ export function BulkBar({ ids, projectKey, onDone }: { ids: string[]; projectKey
       )}
 
       <button
-        onClick={() => {
-          if (window.confirm(`Archive ${ids.length} issue(s)? They drop out of default lists but stay recoverable.`))
+        onClick={async () => {
+          if (await confirmDialog(`Archive ${ids.length} issue(s)? They drop out of default lists but stay recoverable.`, { confirmLabel: "Archive issues" }))
             run.mutate({ ids, archived: true });
         }}
         className="o-btn o-btn--secondary shrink-0"

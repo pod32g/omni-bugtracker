@@ -9,6 +9,7 @@ import { Avatar, LabelChip, PriorityText, SeverityBar, SeverityDot, statusLabel 
 import { BulkBar } from "../../components/BulkBar";
 import { IconGear, IconPlus } from "../../components/icons";
 import { Notice, StatusDot, StatusTag } from "../../components/omni";
+import { confirmDialog } from "../../components/confirm";
 
 const CAN_MANAGE = new Set(["owner", "admin", "maintainer"]);
 const ALL_STATUSES: IssueStatus[] = [
@@ -482,8 +483,8 @@ function BoardConfigPanel({ board, projectKey }: { board: BoardConfig; projectKe
             isFirst={idx === 0}
             isLast={idx === board.columns.length - 1}
             onPatch={(patch) => patchCol.mutate({ id: col.id, patch })}
-            onDelete={() => {
-              if (window.confirm(`Delete column “${col.name}”? Issues keep their status.`)) delCol.mutate(col.id);
+            onDelete={async () => {
+              if (await confirmDialog(`Delete column “${col.name}”? Issues keep their status.`, { confirmLabel: "Delete column" })) delCol.mutate(col.id);
             }}
           />
         ))}

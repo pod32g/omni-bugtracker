@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Label } from "../../../lib/api";
 import { useProject } from "../../../lib/project";
 import { Card, ErrorLine, dangerButtonClass, inputClass, quietButtonClass } from "../ui";
+import { confirmDialog } from "../../../components/confirm";
 
 const DEFAULT_COLOR = "#8b5cf6";
 
@@ -158,12 +159,12 @@ export function LabelsSection() {
               </button>
               <button
                 disabled={del.isPending}
-                onClick={() => {
+                onClick={async () => {
                   const carried =
                     l.issue_count > 0
                       ? ` ${l.issue_count} issue${l.issue_count === 1 ? "" : "s"} will lose it.`
                       : "";
-                  if (window.confirm(`Delete “${l.name}”?${carried} The issues themselves are untouched.`))
+                  if (await confirmDialog(`Delete “${l.name}”?${carried} The issues themselves are untouched.`, { confirmLabel: "Delete label" }))
                     del.mutate(l.id);
                 }}
                 className={dangerButtonClass}
@@ -294,14 +295,14 @@ function MergePicker({
           </select>
           <button
             disabled={!target || pending}
-            onClick={() => {
+            onClick={async () => {
               const into = candidates.find((c) => c.id === target);
               if (
                 into &&
-                window.confirm(
+                await confirmDialog(
                   `Merge “${label.name}” into “${into.name}”? ${label.issue_count} issue${
                     label.issue_count === 1 ? "" : "s"
-                  } move across and “${label.name}” is deleted.`,
+                  } move across and “${label.name}” is deleted.`, { confirmLabel: "Merge labels" },
                 )
               )
                 onMerge(target);
