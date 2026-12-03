@@ -208,7 +208,7 @@ export function ProjectSettings() {
                     const nk = newKey.trim();
                     if (await confirmDialog(`Rename ${key} → ${nk}? Every issue key becomes ${nk}-<n>.`, { confirmLabel: "Rename key" })) rename.mutate();
                   }}
-                  className="o-btn o-btn--secondary border-destructive text-destructive"
+                  className="o-btn o-btn--secondary o-btn--destructive-text border-destructive"
                 >
                   {rename.isPending ? "Renaming…" : "Change key"}
                 </button>
@@ -229,7 +229,7 @@ export function ProjectSettings() {
                     if (await confirmDialog(`Archive ${key} — “${project.data?.name}”? It disappears from the project picker.`, { confirmLabel: "Archive project" }))
                       archive.mutate();
                   }}
-                  className="o-btn o-btn--secondary border-destructive text-destructive"
+                  className="o-btn o-btn--secondary o-btn--destructive-text border-destructive"
                 >
                   {archive.isPending ? "Archiving…" : "Archive project"}
                 </button>
@@ -1108,7 +1108,7 @@ function MembersSection({ projectKey, canManage }: { projectKey: string; canMana
                   if (await confirmDialog(`Remove ${m.user.display_name || m.user.email} from ${projectKey}?`, { confirmLabel: "Remove member" }))
                     remove.mutate(m.user.id);
                 }}
-                className="o-btn o-btn--secondary shrink-0 text-destructive"
+                className="o-btn o-btn--secondary o-btn--destructive-text shrink-0"
               >
                 Remove
               </button>
@@ -1173,7 +1173,7 @@ function ComponentRow({
       {canManage && (
         <button
           onClick={onDelete}
-          className="o-btn o-btn--secondary shrink-0 text-destructive"
+          className="o-btn o-btn--secondary o-btn--destructive-text shrink-0"
         >
           Delete
         </button>

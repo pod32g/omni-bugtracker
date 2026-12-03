@@ -244,7 +244,7 @@ export function IssueDetail() {
                     if (await confirmDialog(`Delete ${i.key}? This removes it from lists (soft delete).`, { confirmLabel: "Delete issue" })) del.mutate();
                   }}
                   disabled={del.isPending}
-                  className="o-menu__item text-destructive"
+                  className="o-menu__item o-menu__item--destructive"
                 >
                   {del.isPending ? "Deleting…" : "Delete issue"}
                 </button>

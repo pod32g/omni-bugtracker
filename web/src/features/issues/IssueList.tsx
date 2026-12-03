@@ -690,7 +690,7 @@ function ViewMenu({
                   onDelete();
                 }
               }}
-              className="o-menu__item text-destructive"
+              className="o-menu__item o-menu__item--destructive"
             >
               Delete for everyone
             </button>

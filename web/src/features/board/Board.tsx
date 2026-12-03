@@ -592,7 +592,7 @@ function ColumnConfigRow({
       <button
         onClick={onDelete}
         aria-label={`Delete column ${column.name}`}
-        className="o-btn o-btn--secondary o-btn--compact text-destructive"
+        className="o-btn o-btn--secondary o-btn--compact o-btn--destructive-text"
       >
         ✕
       </button>

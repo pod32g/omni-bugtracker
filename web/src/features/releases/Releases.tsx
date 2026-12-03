@@ -193,7 +193,7 @@ function ReleaseCard({
         {canManage && (
           <button
             onClick={onDelete}
-            className="o-btn o-btn--secondary shrink-0 text-destructive"
+            className="o-btn o-btn--secondary o-btn--destructive-text shrink-0"
           >
             Delete
           </button>

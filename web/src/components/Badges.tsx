@@ -2,10 +2,6 @@ import type { IssueStatus, Priority, Severity, User } from "../lib/api";
 import { formatMinutes, formatMinutesLong, formatPair, sameUnit } from "../lib/duration";
 import { Attr, StatusDot as OmniDot, StatusTag, type Status } from "./omni";
 
-// Badges sit in dense rows and cells that shrink. Omni UI 0.5.0 lets tag and dot words
-// wrap, which in a shrinking flex row breaks even "In Progress" over two lines, so the
-// badges here keep their own width and one line, as they did on 0.4.0.
-const ONE_LINE = "shrink-0 whitespace-nowrap";
 
 // ── Status ────────────────────────────────────────────────────────────────
 export const statusLabel: Record<IssueStatus, string> = {
@@ -35,7 +31,7 @@ export const issueStatus: Record<IssueStatus, Status> = {
 };
 
 export function StatusPill({ status }: { status: IssueStatus }) {
-  return <StatusTag status={issueStatus[status]} className={ONE_LINE}>{statusLabel[status]}</StatusTag>;
+  return <StatusTag status={issueStatus[status]}>{statusLabel[status]}</StatusTag>;
 }
 
 /**
@@ -44,7 +40,7 @@ export function StatusPill({ status }: { status: IssueStatus }) {
  */
 export function StatusDot({ status, className = "" }: { status: IssueStatus; className?: string }) {
   return (
-    <OmniDot status={issueStatus[status]} className={`text-xs ${ONE_LINE} ${className}`}>
+    <OmniDot status={issueStatus[status]} className={`text-xs ${className}`}>
       {statusLabel[status]}
     </OmniDot>
   );
@@ -84,7 +80,7 @@ export function SeverityBar({ severity }: { severity?: Severity }) {
 export function SeverityMark({ severity }: { severity?: Severity }) {
   if (!severity) return <span className="text-sm text-tertiary">—</span>;
   return (
-    <OmniDot status={severityStatus[severity]} className={`text-sm font-medium ${ONE_LINE}`}>
+    <OmniDot status={severityStatus[severity]} className="text-sm font-medium">
       {severityWord(severity)}
     </OmniDot>
   );
@@ -93,7 +89,7 @@ export function SeverityMark({ severity }: { severity?: Severity }) {
 /** SeverityDot is SeverityMark at caption size, for cards. */
 export function SeverityDot({ severity }: { severity: Severity }) {
   return (
-    <OmniDot status={severityStatus[severity]} className={`text-xs ${ONE_LINE}`}>
+    <OmniDot status={severityStatus[severity]} className="text-xs">
       {severityWord(severity)}
     </OmniDot>
   );
@@ -101,7 +97,7 @@ export function SeverityDot({ severity }: { severity: Severity }) {
 
 export function SeverityPill({ severity }: { severity?: Severity }) {
   if (!severity) return null;
-  return <StatusTag status={severityStatus[severity]} className={ONE_LINE}>{severityWord(severity)}</StatusTag>;
+  return <StatusTag status={severityStatus[severity]}>{severityWord(severity)}</StatusTag>;
 }
 
 // ── Priority ──────────────────────────────────────────────────────────────
@@ -206,7 +202,7 @@ export function DueChip({
   // Late is a warning, not critical: red stays with a breached SLA and critical severity.
   if (overdue) {
     return (
-      <StatusTag status="warning" title={`Due ${when}`} className={ONE_LINE}>
+      <StatusTag status="warning" title={`Due ${when}`}>
         {relativeDue(dueAt, now)}
       </StatusTag>
     );
@@ -228,7 +224,6 @@ export function SLAPill({ sla }: { sla?: { state: string } }) {
     <StatusTag
       status={breached ? "critical" : "warning"}
       title={breached ? "Past its SLA target" : "Approaching its SLA target"}
-      className={ONE_LINE}
     >
       SLA {breached ? "breached" : "at risk"}
     </StatusTag>
@@ -278,7 +273,7 @@ export function EffortBar({
           {formatPair(spent, estimate)}
         </span>
         {over && (
-          <OmniDot status="warning" className={`font-semibold ${ONE_LINE}`}>
+          <OmniDot status="warning" className="font-semibold">
             over
           </OmniDot>
         )}
@@ -329,7 +324,7 @@ export function ChecklistChip({ progress }: { progress?: { done: number; total: 
   const title = `${progress.done} of ${progress.total} checklist items done`;
   if (complete) {
     return (
-      <StatusTag status="ok" title={title} className={`font-mono ${ONE_LINE}`}>
+      <StatusTag status="ok" title={title} className="font-mono">
         {progress.done}/{progress.total}
       </StatusTag>
     );

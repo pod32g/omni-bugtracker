@@ -333,7 +333,7 @@ export function Modal({
       <h2 id={headingID} className="o-dialog__header">
         {title}
       </h2>
-      <div className="o-dialog__body text-primary">{children}</div>
+      <div className="o-dialog__body">{children}</div>
     </dialog>
   );
 }

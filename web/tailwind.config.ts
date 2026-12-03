@@ -112,13 +112,11 @@ export default {
       accent: v("color-accent-text"),
       "on-accent": v("color-accent-on-fill"),
       "on-destructive": v("color-action-destructive-on-fill"),
-      // Destructive actions as text (Delete, Revoke, the danger zone): the one other red,
-      // by button.md; the destructive fill is the confirming button inside a confirm.
-      // Omni UI has no destructive text token, and action.destructive.fill is gated only
-      // as a fill: as dark-theme text it falls to 4.09:1 on hover and raised grounds. The
-      // status critical foreground is the same red in light and passes 4.5:1 on every
-      // ground, so it carries the text.
-      destructive: v("color-status-critical-fg"),
+      // Destructive actions as text where no o-* class applies (inline Delete links, ✕
+      // hovers, the danger-zone title): Omni UI 0.6.0's action.destructive.text, gated at
+      // 4.5:1 on surfaces, raised menus and hover. Buttons and menu items use
+      // o-btn--destructive-text and o-menu__item--destructive.
+      destructive: v("color-action-destructive-text"),
       inverse: v("color-inverse-text"),
       ...status("fg"),
     },
@@ -151,7 +149,7 @@ export default {
       strong: v("color-border-strong"),
       accent: v("color-accent-text"),
       focus: v("color-focus-ring"),
-      destructive: v("color-status-critical-fg"),
+      destructive: v("color-action-destructive-text"),
       ...status("fg"),
     },
     ringColor: {

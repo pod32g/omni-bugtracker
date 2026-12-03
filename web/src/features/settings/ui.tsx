@@ -44,10 +44,10 @@ export const primaryButtonClass = "o-btn o-btn--primary";
 export const quietButtonClass = "o-btn o-btn--quiet shrink-0";
 
 /**
- * The button that opens a delete confirm: a quiet button in the destructive colour.
- * The destructive fill is the confirming button inside the confirm (button.md).
+ * The button that opens a delete confirm: a quiet button with the destructive text
+ * colour (0.6.0). The destructive fill is the confirming button inside the confirm.
  */
-export const dangerButtonClass = "o-btn o-btn--quiet shrink-0 text-destructive";
+export const dangerButtonClass = "o-btn o-btn--quiet o-btn--destructive-text shrink-0";
 
 export const fieldLabelClass = "o-field__label mb-1.5 block";
 

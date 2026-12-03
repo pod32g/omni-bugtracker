@@ -560,9 +560,7 @@ function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void })
           {SHORTCUTS.map((s) => (
             <div key={s.keys}>
               <dt className="font-mono text-xs">{s.keys}</dt>
-              {/* Omni UI 0.5.0 gap: under 600 px o-kv rows turn into columns but dd keeps
-                its 16em flex-basis, which becomes a 240 px height. */}
-            <dd className="text-sm max-[599px]:basis-auto">{s.what}</dd>
+              <dd className="text-sm">{s.what}</dd>
             </div>
           ))}
         </dl>
